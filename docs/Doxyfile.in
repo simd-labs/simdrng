@@ -30,6 +30,7 @@ EXPAND_ONLY_PREDEF     = YES
 PREDEFINED             = SIMDRNG_ALWAYS_INLINE= \
                          SIMDRNG_ALWAYS_INLINE_LAMBDA= \
                          SIMDRNG_FLATTEN= \
+                         SIMDRNG_HD= \
                          SIMDRNG_RESTRICT= \
                          SIMDRNG_NEVER_INLINE= \
                          SIMDRNG_LOCAL= \
