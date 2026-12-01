@@ -95,6 +95,8 @@ simdrng_fetch_reference(https://prng.di.unimi.it/xoshiro256plusplus.c ${TEST_INC
 simdrng_fetch_reference(https://prng.di.unimi.it/f2x.c ${TEST_INCLUDE_DIR}/f2x.c)
 #Vigna's MWC64X/32 reference (multiply-with-carry, 32-bit output; testMWC64X32 oracle).
 simdrng_fetch_reference(https://prng.di.unimi.it/MWC64X_32.c ${TEST_INCLUDE_DIR}/MWC64X_32.c)
+# MWC64X_32.c #includes "mp.c" (Vigna's minimal modular-arithmetic library).
+simdrng_fetch_reference(https://prng.di.unimi.it/mp.c ${TEST_INCLUDE_DIR}/mp.c)
 
 #Use Monocypher for ChaCha20(fetched via CPM)
 cpmaddpackage(
