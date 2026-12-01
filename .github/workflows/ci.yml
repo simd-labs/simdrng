@@ -192,7 +192,14 @@ jobs:
           libpfm4: "false"
 
       - name: Configure
-        run: cmake --preset ci
+        # MSVC Debug and RelWithDebInfo compile with /Zi, a shared PDB through
+        # mspdbsrv. Embed the same debug info in each object (/Z7) instead:
+        # sccache refuses /Zi compiles that fall back to the shared vc140.pdb
+        # ("shared pdb"). The condition mirrors CMake's own default debug-info
+        # condition, so configs that emit no debug info stay unchanged.
+        run: >-
+          cmake --preset ci
+          ${{ matrix.compiler == 'msvc' && '-DCMAKE_MSVC_DEBUG_INFORMATION_FORMAT="$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>"' || '' }}
 
       - name: Build
         run: cmake --build --preset ci
