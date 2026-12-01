@@ -23,7 +23,9 @@ repos:
         files: \.(c|cc|cpp|h|hpp)$
         # The mwrap gateway (generated/) and the .mw's embedded C are never
         # hand-formatted; the octave_compat shim is trivial. Skip the whole dir.
-        exclude: '^bindings/matlab/'
+        # tests/reference/upstream/ holds stock upstream sources that must stay
+        # byte-identical to upstream, so no formatter may rewrite them.
+        exclude: '^bindings/matlab/|^tests/reference/upstream/[^/]+\.c$'
       - id: gersemi-staged
         name: gersemi (staged hunks)
         entry: python tools/gersemi-staged.py
@@ -61,13 +63,16 @@ repos:
     rev: v6.0.0
     hooks:
       - id: trailing-whitespace
+        exclude: '^tests/reference/upstream/[^/]+\.c$'
       - id: end-of-file-fixer
+        exclude: '^tests/reference/upstream/[^/]+\.c$'
       - id: check-yaml
       - id: check-merge-conflict
       - id: check-added-large-files
         args: ["--maxkb=512"]
       - id: check-illegal-windows-names
       - id: mixed-line-ending
+        exclude: '^tests/reference/upstream/[^/]+\.c$'
 
   # --- Python package validation ---
   - repo: https://github.com/abravalheri/validate-pyproject
