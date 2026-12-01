@@ -172,7 +172,12 @@ jobs:
     # tipping over a 30-minute cap on runner-variance alone. Give it headroom while
     # still bounding a genuine compile-time pathology (e.g. MSVC choking on
     # deeply-nested template expansion) well short of the 6-hour default timeout.
-    timeout-minutes: 45
+    # Measured (2026-12-01, run 46723881095 on 301716e): job 2498 s (41.6 min),
+    # Build 2409 s, testPhiloxSIMD link 1104 s. Run 43509089041 on c34d6e6 was
+    # cancelled at the 45-minute cap mid-link (Build 2515 s at [250/253]) and
+    # green main (run 46516890458) needs 2147 s (35.8 min) without the branch's
+    # test growth. 45 min leaves no headroom for that tail.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
