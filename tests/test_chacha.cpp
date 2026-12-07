@@ -99,6 +99,27 @@ TEST_CASE("ChaCha stream draws only advance the counter", "[chacha][stream]") {
   }
 }
 
+// getState() names the block of the next output, result_index() its position:
+// a generator rebuilt from the two continues the stream.
+TEST_CASE("ChaCha getState and result_index give the stream position", "[chacha]") {
+  const std::array<ChaCha20::matrix_word, 8> key = {1, 2, 3, 4, 5, 6, 7, 8};
+  ChaCha20 g(key, 5, 9);
+  REQUIRE(g.result_index() == 8);
+  for (int k = 1; k <= 20; ++k) {
+    INFO("k: " << k);
+    g();
+    REQUIRE(g.result_index() == (k - 1) % 8 + 1);
+    const auto st = g.getState();
+    const std::uint64_t counter = (std::uint64_t{st[13]} << 32) | st[12];
+    REQUIRE(counter == 5 + static_cast<std::uint64_t>(k / 8));
+    ChaCha20 r(key, counter, 9);
+    for (int i = 0; i < g.result_index() % 8; ++i)
+      r();
+    auto copy = g;
+    REQUIRE(r() == copy());
+  }
+}
+
 TEST_CASE("ChaCha adjacent streams share no value", "[chacha][stream]") {
   for (const std::uint64_t i : {std::uint64_t{0}, std::uint64_t{1}, std::uint64_t{1} << 40}) {
     INFO("i: " << i);

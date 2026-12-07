@@ -10,6 +10,7 @@ Pre-1.0, the public API may change between minor versions.
 
 ### Added
 
+- `ChaCha::result_index()` on the scalar generator, as on `ChaChaSIMD`.
 - MWC64X/32: a new scalar generator (`MWC64X32` in `simdrng/mwc64x32.hpp`),
   ported from Vigna's MWC64X_32.c (public domain). 32-bit output, period about
   2^63, one 64-bit multiply per step, meant for register-scarce environments

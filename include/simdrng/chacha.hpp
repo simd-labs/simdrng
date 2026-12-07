@@ -134,6 +134,9 @@ public:
     return simdrng_bit_cast<matrix_type>(state);
   }
 
+  /// @brief Returns the index of the next output within the cached block (8: no block cached).
+  SIMDRNG_HD std::uint8_t result_index() const noexcept { return m_result_index; }
+
 private:
   // Internal state is the one device-safe array type; matrix_type and
   // result_cache_type stay std::array at the public boundary (as at 85cc841).
