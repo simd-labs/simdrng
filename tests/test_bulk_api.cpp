@@ -76,9 +76,8 @@ TEST_CASE("XoshiroSIMD get_flat_state / set_flat_state round-trip", "[xoshiro][s
   }
   REQUIRE(rng.cache_index() == 0);
 
-  const auto width = rng.simd_width();
-  // flat state size = 4 registers * width lanes
-  std::vector<std::uint64_t> flat(std::size_t{4} * width);
+  // flat state size = 4 registers * LANES lanes
+  std::vector<std::uint64_t> flat(std::size_t{4} * simdrng::XoshiroSIMD::LANES);
   rng.get_flat_state(flat.data());
 
   // Create a fresh RNG and restore state
@@ -213,8 +212,7 @@ TEST_CASE("XoshiroNative get_flat_state / set_flat_state round-trip", "[xoshiro]
   }
   REQUIRE(rng.cache_index() == 0);
 
-  const auto width = simdrng::XoshiroNative::simd_width();
-  std::vector<std::uint64_t> flat(std::size_t{4} * width);
+  std::vector<std::uint64_t> flat(std::size_t{4} * simdrng::XoshiroNative::LANES);
   rng.get_flat_state(flat.data());
 
   simdrng::XoshiroNative restored(seed + 1);

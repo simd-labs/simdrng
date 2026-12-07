@@ -136,6 +136,40 @@ class TestStateSerialization:
             rng.bit_generator.state = state
 
 
+# ── Xoshiro SIMD lanes ─────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize("name", ["XoshiroSIMD", "XoshiroNative"])
+class TestXoshiroLanes:
+    def _rng(self, name):
+        if not hasattr(simdrng, name):
+            pytest.skip(f"{name} is not built")
+        return getattr(simdrng, name)(42)
+
+    def test_stream_is_8_interleaved_lanes(self, name):
+        """Lane i is Xoshiro(42) jumped i times, on every ISA."""
+        lanes = []
+        for i in range(8):
+            lane = simdrng.Xoshiro(42)
+            for _ in range(i):
+                lane.bit_generator.jump()
+            lanes.append(lane.bit_generator.random_raw(40))
+        expected = np.stack(lanes, axis=1).reshape(-1)
+        raw = self._rng(name).bit_generator.random_raw(320)
+        np.testing.assert_array_equal(raw, expected)
+
+    def test_state_has_8_lanes(self, name):
+        state = self._rng(name).bit_generator.state
+        assert len(state["state"]["s"]) == 32
+
+    def test_short_state_raises(self, name):
+        bg = self._rng(name).bit_generator
+        state = bg.state
+        state["state"]["s"] = state["state"]["s"][:16]
+        with pytest.raises(ValueError, match="32 words"):
+            bg.state = state
+
+
 # ── Bulk fill ───────────────────────────────────────────────────────────────
 
 

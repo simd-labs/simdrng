@@ -57,6 +57,13 @@ Pre-1.0, the public API may change between minor versions.
 
 ### Changed
 
+- `XoshiroSIMD` and `XoshiroNative` run 8 lanes on every ISA. Lane i is the seed
+  state jumped i times, and each step outputs lanes 0..7 in order. One seed now
+  gives one stream on every CPU; before, the lane count was the SIMD width, so
+  SSE2 (2 lanes) and AVX2 (4 lanes) streams differed from AVX-512 (8 lanes) ones.
+  Streams on CPUs below AVX-512 (SSE2, AVX2, NEON, RVV) differ from earlier
+  versions. The flat state (`get_flat_state`, Python `state["s"]`) is 32 words
+  on every ISA.
 - poet is now integrated via `add_subdirectory` (its `add_subdirectory` bug is
   fixed upstream); xsimd is pinned to release `14.3.0` (de-forked to
   `xtensor-stack/xsimd`).
@@ -64,6 +71,8 @@ Pre-1.0, the public API may change between minor versions.
 
 ### Fixed
 
+- Python: setting a Xoshiro SIMD state with the wrong `s` or `cache` length raises
+  `ValueError`; before, it read past the end of a short list.
 - `Philox` wrong output on CUDA devices: `single_round` indexed the static
   `constexpr` round-constant arrays with a runtime loop variable, which device
   code must not do because it takes the host object's address; the constants

@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cstring>
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
@@ -214,7 +215,7 @@ template <> void PyBitGenerator<simdrng::XoshiroScalar>::set_state(nb::dict d) {
 // State serialization helper for Xoshiro SIMD/Native
 template <typename Rng> nb::dict get_xoshiro_cached_state(const Rng &rng) {
   const auto sw = rng.simd_width();
-  const std::size_t state_len = 4 * sw;
+  const std::size_t state_len = 4 * Rng::LANES;
   std::vector<uint64_t> flat(state_len);
   rng.get_flat_state(flat.data());
   const auto &cache = rng.cache();
@@ -229,11 +230,12 @@ template <typename Rng> nb::dict get_xoshiro_cached_state(const Rng &rng) {
 
 template <typename Rng> void set_xoshiro_cached_state(Rng &rng, nb::dict d) {
   auto flat = nb::cast<std::vector<uint64_t>>(d["s"]);
-  rng.set_flat_state(flat.data());
   auto cache_vec = nb::cast<std::vector<uint64_t>>(d["cache"]);
   auto &cache = rng.cache();
-  for (std::size_t i = 0; i < 256 && i < cache_vec.size(); ++i)
-    cache[i] = cache_vec[i];
+  if (flat.size() != 4 * Rng::LANES || cache_vec.size() != cache.size())
+    throw nb::value_error("xoshiro state needs 32 words in 's' and 256 in 'cache'");
+  rng.set_flat_state(flat.data());
+  std::copy(cache_vec.begin(), cache_vec.end(), cache.begin());
   rng.set_cache_index(nb::cast<uint8_t>(d["cache_index"]));
 }
 

@@ -40,9 +40,17 @@ class XoshiroSIMD;
 
 namespace internal {
 
+// Logical lane count of the SIMD generators. Fixed, so the stream does not depend on the ISA.
+inline constexpr std::uint8_t XOSHIRO_LANES = 8;
+
 /**
  * SIMD state for the vectorized Xoshiro256++ generator.
- * Contains the 4 SIMD register state and all PRNG operations.
+ *
+ * The generator runs LANES = 8 independent xoshiro256++ streams. Lane i starts
+ * at the seed state advanced by i jump() calls (i * 2^128 steps). Each step
+ * outputs lanes 0..7 in order. LANES does not depend on the ISA, so one seed
+ * gives one stream on every CPU. An ISA with SIMD_WIDTH < LANES runs
+ * BATCHES = LANES / SIMD_WIDTH independent batches each step.
  *
  * @tparam Arch The xsimd architecture type.
  */
@@ -50,10 +58,17 @@ template <class Arch> struct XoshiroState {
   using result_type = std::uint64_t;
   using simd_type = xsimd::batch<result_type, Arch>;
   static constexpr std::uint8_t RNG_WIDTH = 4;
+  static constexpr std::uint8_t LANES = XOSHIRO_LANES;
   static constexpr std::uint8_t SIMD_WIDTH = simd_type::size;
+  static_assert(LANES % SIMD_WIDTH == 0, "the SIMD width must divide the fixed lane count");
+  static constexpr std::uint8_t BATCHES = LANES / SIMD_WIDTH;
   static constexpr std::uint16_t CACHE_SIZE = std::numeric_limits<std::uint8_t>::max() + 1;
+  static_assert(CACHE_SIZE % LANES == 0, "the cache must hold whole steps");
 
-  alignas(simd_type::arch_type::alignment()) std::array<simd_type, RNG_WIDTH> s{};
+  using batch_state = std::array<simd_type, RNG_WIDTH>;
+
+  // s[b] holds lanes b*SIMD_WIDTH .. (b+1)*SIMD_WIDTH-1.
+  alignas(simd_type::arch_type::alignment()) std::array<batch_state, BATCHES> s{};
 
   /**
    * Seed the SIMD state from a scalar seed, with optional thread and cluster offsets.
@@ -61,14 +76,17 @@ template <class Arch> struct XoshiroState {
   SIMDRNG_ALWAYS_INLINE constexpr void seed(result_type seed_val, result_type thread_id = 0,
                                             result_type cluster_id = 0) noexcept {
     XoshiroScalar rng{seed_val};
-    std::array<std::array<result_type, SIMD_WIDTH>, RNG_WIDTH> states{};
-    for (auto i = 0UL; i < SIMD_WIDTH; ++i) {
+    std::array<std::array<result_type, LANES>, RNG_WIDTH> states{};
+    for (auto i = 0UL; i < LANES; ++i) {
       for (auto j = 0UL; j < RNG_WIDTH; ++j) {
         states[j][i] = rng.getState()[j];
       }
       rng.jump();
     }
-    poet::static_for<0, RNG_WIDTH>([&](auto I) { s[I] = simd_type::load_unaligned(states[I].data()); });
+    poet::static_for<0, BATCHES>([&](auto B) {
+      poet::static_for<0, RNG_WIDTH>(
+          [&](auto I) { s[B][I] = simd_type::load_unaligned(states[I].data() + B * SIMD_WIDTH); });
+    });
     for (result_type i = 0; i < thread_id; ++i) {
       mid_jump();
     }
@@ -77,26 +95,38 @@ template <class Arch> struct XoshiroState {
     }
   }
 
-  SIMDRNG_ALWAYS_INLINE constexpr simd_type next() noexcept {
-    const auto result = xsimd::rotl<23>(s[0] + s[3]) + s[0];
-    const auto t = xsimd::bitwise_lshift<17>(s[1]);
+  // One xoshiro256++ step of one batch.
+  static SIMDRNG_ALWAYS_INLINE constexpr simd_type step(batch_state &st) noexcept {
+    const auto result = xsimd::rotl<23>(st[0] + st[3]) + st[0];
+    const auto t = xsimd::bitwise_lshift<17>(st[1]);
 
-    s[2] ^= s[0];
-    s[3] ^= s[1];
+    st[2] ^= st[0];
+    st[3] ^= st[1];
 
-    s[1] ^= s[2];
-    s[0] ^= s[3];
+    st[1] ^= st[2];
+    st[0] ^= st[3];
 
-    s[2] ^= t;
+    st[2] ^= t;
 
-    s[3] = xsimd::rotl<45>(s[3]);
+    st[3] = xsimd::rotl<45>(st[3]);
 
     return result;
   }
 
+  // One step of all lanes: LANES outputs to dst, in lane order.
+  template <bool Aligned> SIMDRNG_ALWAYS_INLINE void next_to(result_type *SIMDRNG_RESTRICT dst) noexcept {
+    poet::static_for<0, BATCHES>([&](auto B) {
+      const auto r = step(s[B]);
+      if constexpr (Aligned)
+        r.store_aligned(dst + B * SIMD_WIDTH);
+      else
+        r.store_unaligned(dst + B * SIMD_WIDTH);
+    });
+  }
+
   SIMDRNG_ALWAYS_INLINE constexpr void
   populate_cache(std::array<result_type, CACHE_SIZE> &SIMDRNG_RESTRICT cache) noexcept {
-    poet::static_for<0, CACHE_SIZE / SIMD_WIDTH>([&](auto I) { next().store_aligned(cache.data() + I * SIMD_WIDTH); });
+    poet::static_for<0, CACHE_SIZE / LANES>([&](auto I) { next_to<true>(cache.data() + I * LANES); });
   }
 
   // Generate `blocks` full CACHE_SIZE-value blocks straight to `out` (wide
@@ -105,7 +135,7 @@ template <class Arch> struct XoshiroState {
   SIMDRNG_ALWAYS_INLINE void generate_blocks(result_type *SIMDRNG_RESTRICT out, std::size_t blocks) noexcept {
     for (std::size_t b = 0; b < blocks; ++b) {
       result_type *SIMDRNG_RESTRICT dst = out + b * CACHE_SIZE;
-      poet::static_for<0, CACHE_SIZE / SIMD_WIDTH>([&](auto I) { next().store_unaligned(dst + I * SIMD_WIDTH); });
+      poet::static_for<0, CACHE_SIZE / LANES>([&](auto I) { next_to<false>(dst + I * LANES); });
     }
   }
 
@@ -115,28 +145,24 @@ template <class Arch> struct XoshiroState {
    */
   SIMDRNG_ALWAYS_INLINE constexpr void jump_poly(const result_type *SIMDRNG_RESTRICT poly) noexcept {
     static_assert(detail::jump_poly_t::size() == RNG_WIDTH, "jump polynomial word count must match the state width");
-    simd_type s0(0);
-    simd_type s1(0);
-    simd_type s2(0);
-    simd_type s3(0);
+    std::array<batch_state, BATCHES> acc;
+    for (auto &b : acc)
+      b.fill(simd_type(0));
     for (std::uint8_t w = 0; w < RNG_WIDTH; ++w)
-      for (auto b = 0; b < 64; b++) {
-        if ((poly[w] & result_type{1} << b) != 0U) {
-          s0 ^= s[0];
-          s1 ^= s[1];
-          s2 ^= s[2];
-          s3 ^= s[3];
-        }
-        next();
+      for (auto bit = 0; bit < 64; bit++) {
+        const bool set = (poly[w] & result_type{1} << bit) != 0U;
+        poet::static_for<0, BATCHES>([&](auto B) {
+          if (set) {
+            poet::static_for<0, RNG_WIDTH>([&](auto I) { acc[B][I] ^= s[B][I]; });
+          }
+          step(s[B]);
+        });
       }
-    s[0] = s0;
-    s[1] = s1;
-    s[2] = s2;
-    s[3] = s3;
+    s = acc;
   }
 
   /**
-   * Jump function. Equivalent to 2^128 calls to next().
+   * Jump function. Advances every lane by 2^128 steps.
    */
   SIMDRNG_ALWAYS_INLINE constexpr void jump() noexcept {
     constexpr result_type JUMP[] = {0x180ec6d33cfd0aba, 0xd5a61266f0c9392c, 0xa9582618e03fc9aa, 0x39abdc4529b1661c};
@@ -144,7 +170,7 @@ template <class Arch> struct XoshiroState {
   }
 
   /**
-   * Mid-jump function. Equivalent to 2^160 calls to next().
+   * Mid-jump function. Advances every lane by 2^160 steps.
    */
   SIMDRNG_ALWAYS_INLINE constexpr void mid_jump() noexcept {
     constexpr result_type MID_JUMP[] = {0xc04b4f9c5d26c200, 0x69e6e6e431a2d40b, 0x4823b45b89dc689c, 0xf567382197055bf0};
@@ -152,7 +178,7 @@ template <class Arch> struct XoshiroState {
   }
 
   /**
-   * Long-jump function. Equivalent to 2^192 calls to next().
+   * Long-jump function. Advances every lane by 2^192 steps.
    */
   SIMDRNG_ALWAYS_INLINE constexpr void long_jump() noexcept {
     constexpr result_type LONG_JUMP[] = {0x76e15d3efefdcbbf, 0xc5004e441c522fb3, 0x77710069854ee241,
@@ -161,35 +187,33 @@ template <class Arch> struct XoshiroState {
   }
 
   /**
-   * Arbitrary jump-ahead: advances every lane by exactly n calls to next() via x^n mod P(x).
+   * Arbitrary jump-ahead: advances every lane by exactly n steps via x^n mod P(x).
    * Overload of jump(); no-argument jump() remains the fixed 2^128 stride.
    */
   SIMDRNG_ALWAYS_INLINE constexpr void jump(std::uint64_t n) noexcept { jump_poly(detail::jump_poly_n(n).data()); }
 
   /**
-   * Power-of-two jump-ahead: advances every lane by 2^p.exponent calls to next() via x^(2^e) mod P(x).
+   * Power-of-two jump-ahead: advances every lane by 2^p.exponent steps via x^(2^e) mod P(x).
    */
   SIMDRNG_ALWAYS_INLINE constexpr void jump(pow2 p) noexcept { jump_poly(detail::jump_poly_pow2(p.exponent).data()); }
 
   SIMDRNG_ALWAYS_INLINE constexpr std::array<result_type, RNG_WIDTH> getState(const std::size_t index) const noexcept {
     std::array<result_type, RNG_WIDTH> state{};
-    poet::static_for<0, RNG_WIDTH>([&](auto I) { state[I] = s[I].get(index); });
+    poet::static_for<0, RNG_WIDTH>([&](auto I) { state[I] = s[index / SIMD_WIDTH][I].get(index % SIMD_WIDTH); });
     return state;
   }
 
+  // Flat layout out[reg * LANES + lane]: the same on every ISA.
   void get_flat_state(result_type *out) const noexcept {
     for (std::uint8_t reg = 0; reg < RNG_WIDTH; ++reg)
-      for (std::uint8_t lane = 0; lane < SIMD_WIDTH; ++lane)
-        out[reg * SIMD_WIDTH + lane] = s[reg].get(lane);
+      for (std::uint8_t lane = 0; lane < LANES; ++lane)
+        out[reg * LANES + lane] = s[lane / SIMD_WIDTH][reg].get(lane % SIMD_WIDTH);
   }
 
   void set_flat_state(const result_type *in) noexcept {
-    for (std::uint8_t reg = 0; reg < RNG_WIDTH; ++reg) {
-      std::array<result_type, SIMD_WIDTH> vals;
-      for (std::uint8_t lane = 0; lane < SIMD_WIDTH; ++lane)
-        vals[lane] = in[reg * SIMD_WIDTH + lane];
-      s[reg] = simd_type::load_unaligned(vals.data());
-    }
+    for (std::uint8_t reg = 0; reg < RNG_WIDTH; ++reg)
+      for (std::uint8_t b = 0; b < BATCHES; ++b)
+        s[b][reg] = simd_type::load_unaligned(in + reg * LANES + b * SIMD_WIDTH);
   }
 };
 
@@ -284,6 +308,8 @@ public:
   static constexpr SIMDRNG_ALWAYS_INLINE auto(min)() noexcept { return (std::numeric_limits<result_type>::min)(); }
   static constexpr SIMDRNG_ALWAYS_INLINE auto(max)() noexcept { return (std::numeric_limits<result_type>::max)(); }
   static constexpr SIMDRNG_ALWAYS_INLINE auto stateSize() noexcept { return State::RNG_WIDTH; }
+  // Logical lane count; get_flat_state() writes stateSize() * LANES words.
+  static constexpr std::uint8_t LANES = State::LANES;
 
   SIMDRNG_ALWAYS_INLINE explicit XoshiroNative(const result_type seed) noexcept { m_state.seed(seed); }
   SIMDRNG_ALWAYS_INLINE explicit XoshiroNative(const result_type seed, const result_type thread_id) noexcept {
@@ -378,6 +404,9 @@ public:
     return (std::numeric_limits<result_type>::max)();
   }
 
+  // Logical lane count; get_flat_state() writes 4 * LANES words.
+  static constexpr std::uint8_t LANES = internal::XOSHIRO_LANES;
+
   SIMDRNG_LOCAL explicit XoshiroSIMD(result_type seed, result_type thread_id = 0, result_type cluster_id = 0) noexcept;
 
   SIMDRNG_ALWAYS_INLINE result_type operator()() noexcept {
@@ -467,7 +496,7 @@ protected:
   // Raw byte storage for the arch-specific XoshiroState.
   // Typed union is not viable: xsimd batch types have different sizeof
   // across TUs compiled with different -march flags (ODR divergence).
-  // Max is avx512bw: 4 × sizeof(__m512i) = 4 × 64 = 256 bytes, align 64.
+  // 4 state words x 8 lanes x 8 bytes = 256 bytes on every arch, align 64.
   struct StateStorage {
     static constexpr std::size_t SIZE = 256;
     static constexpr std::size_t ALIGN = 64;

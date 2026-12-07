@@ -44,6 +44,11 @@ Three implementations share one interface; pick by include and type:
 ``simdrng::Xoshiro`` (from ``<simdrng/xoshiro.hpp>``) aliases ``XoshiroSIMD``
 when built with xsimd, and ``XoshiroScalar`` otherwise.
 
+``XoshiroSIMD`` and ``XoshiroNative`` run 8 xoshiro256++ lanes on every ISA.
+Lane ``i`` is the seed state jumped ``i`` times, and each step outputs lanes 0
+to 7 in order. One seed gives the same stream on every CPU. This stream is not
+the ``XoshiroScalar`` stream.
+
 .. code-block:: cpp
 
    #include <simdrng/xoshiro.hpp>
