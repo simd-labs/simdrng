@@ -14,7 +14,7 @@ TEST_CASE("Philox4x32-10 reference vectors", "[philox]") {
   auto check_block = [](key_type key, ctr_t ctr, ctr_t expected) {
     P rng(key, ctr);
     rng();
-    auto output = std::bit_cast<ctr_t>(rng.result_cache());
+    auto output = simdrng_bit_cast<ctr_t>(rng.result_cache());
     REQUIRE(output[0] == expected[0]);
     REQUIRE(output[1] == expected[1]);
     REQUIRE(output[2] == expected[2]);
@@ -43,7 +43,7 @@ TEST_CASE("Philox2x32-10 reference vectors", "[philox]") {
   auto check_block = [](key_type key, ctr_t ctr, ctr_t expected) {
     P rng(key, ctr);
     rng();
-    auto output = std::bit_cast<ctr_t>(rng.result_cache());
+    auto output = simdrng_bit_cast<ctr_t>(rng.result_cache());
     REQUIRE(output[0] == expected[0]);
     REQUIRE(output[1] == expected[1]);
   };

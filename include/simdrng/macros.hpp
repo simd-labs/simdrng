@@ -55,16 +55,42 @@
 #include <array>
 #include <bit>
 #include <cstddef>
+#include <cstring>
 #include <type_traits>
 #if defined(__CUDACC__) && defined(__CUDACC_VER_MAJOR__)
 #include <cuda/std/bit>
 #endif
+// True for an array type (std::array, simdrng::array) of unsigned integers.
+template <class A, class = void> struct simdrng_uint_array : std::false_type {};
+template <class A>
+struct simdrng_uint_array<A, std::void_t<typename A::value_type>> : std::is_unsigned<typename A::value_type> {};
+
 // A function template, not a macro: template arguments carry commas.
 template <class To, class From> SIMDRNG_HD constexpr To simdrng_bit_cast(const From &v) noexcept {
 #if defined(__CUDACC__) && defined(__CUDACC_VER_MAJOR__)
   return ::cuda::std::bit_cast<To>(v);
-#else
+#elif defined(__cpp_lib_bit_cast)
   return ::std::bit_cast<To>(v);
+#else
+  // shortcut: libstdc++ 10 has no std::bit_cast; drop this branch when GCC 10
+  // support ends. memcpy is not a constant expression, so arrays of unsigned
+  // words (the constexpr stream factories) repack byte by byte, little-endian.
+  static_assert(sizeof(To) == sizeof(From) && std::is_trivially_copyable_v<To> && std::is_trivially_copyable_v<From>);
+  if constexpr (simdrng_uint_array<To>::value && simdrng_uint_array<From>::value) {
+    static_assert(std::endian::native == std::endian::little, "the GCC 10 bit_cast fallback is little-endian only");
+    using T = typename To::value_type;
+    using F = typename From::value_type;
+    To to{};
+    for (std::size_t k = 0; k < sizeof(To); ++k) {
+      const auto byte = static_cast<T>((v[k / sizeof(F)] >> (8 * (k % sizeof(F)))) & 0xFFu);
+      to[k / sizeof(T)] |= static_cast<T>(byte << (8 * (k % sizeof(T))));
+    }
+    return to;
+  } else {
+    To to;
+    std::memcpy(&to, &v, sizeof(To));
+    return to;
+  }
 #endif
 }
 

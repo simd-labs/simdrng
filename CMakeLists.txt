@@ -279,14 +279,35 @@ if(SIMDRNG_DISPATCH)
             set(SIMDRNG_DISPATCH_FLAGS_x86_64_v3 /arch:AVX2)
             set(SIMDRNG_DISPATCH_FLAGS_x86_64_v4 /arch:AVX512)
         else()
+            # The x86-64-v3 and x86-64-v4 feature sets as -m flags, because
+            # -march=x86-64-v3 needs GCC 11. The predefined macros are the same.
             set(SIMDRNG_DISPATCH_FLAGS_x86_64 -march=x86-64 -mtune=generic)
             set(SIMDRNG_DISPATCH_FLAGS_x86_64_v3
-                -march=x86-64-v3
-                -mtune=generic
+                ${SIMDRNG_DISPATCH_FLAGS_x86_64}
+                -mcx16
+                -msahf
+                -mpopcnt
+                -msse3
+                -mssse3
+                -msse4.1
+                -msse4.2
+                -mavx
+                -mavx2
+                -mbmi
+                -mbmi2
+                -mf16c
+                -mfma
+                -mlzcnt
+                -mmovbe
+                -mxsave
             )
             set(SIMDRNG_DISPATCH_FLAGS_x86_64_v4
-                -march=x86-64-v4
-                -mtune=generic
+                ${SIMDRNG_DISPATCH_FLAGS_x86_64_v3}
+                -mavx512f
+                -mavx512bw
+                -mavx512cd
+                -mavx512dq
+                -mavx512vl
             )
         endif()
     elseif(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")

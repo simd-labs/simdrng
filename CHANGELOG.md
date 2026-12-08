@@ -77,6 +77,11 @@ Pre-1.0, the public API may change between minor versions.
   integer batches through `batch<double>*` and `batch<float>*` casts, which break
   strict aliasing. `PhiloxSIMD` and `ChaChaSIMD` now transpose real floating-point
   batches and convert with `xsimd::bitwise_cast`.
+- Builds with GCC 10. When the standard library has no `std::bit_cast`
+  (libstdc++ 10), `simdrng_bit_cast` repacks arrays of unsigned words byte by byte,
+  so the constexpr stream factories stay constexpr, and uses `std::memcpy` for
+  other types. The x86-64 dispatch tiers get the x86-64-v3 and x86-64-v4 feature
+  sets as `-m` flags, because `-march=x86-64-v3` needs GCC 11.
 - Python: setting a Xoshiro SIMD state with the wrong `s` or `cache` length raises
   `ValueError`; before, it read past the end of a short list.
 - `Philox` wrong output on CUDA devices: `single_round` indexed the static

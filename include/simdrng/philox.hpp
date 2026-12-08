@@ -25,27 +25,27 @@ namespace internal {
 template <std::uint8_t N, std::uint8_t W> struct PhiloxConstants;
 
 template <> struct PhiloxConstants<4, 32> {
-  static constexpr std::array<std::uint32_t, 2> MUL = {0xD2511F53, 0xCD9E8D57};
-  static constexpr std::array<std::uint32_t, 2> BUMP = {0x9E3779B9, 0xBB67AE85};
-  static constexpr std::array<std::uint8_t, 2> PERM = {1, 0};
+  static constexpr simdrng::array<std::uint32_t, 2> MUL = {0xD2511F53, 0xCD9E8D57};
+  static constexpr simdrng::array<std::uint32_t, 2> BUMP = {0x9E3779B9, 0xBB67AE85};
+  static constexpr simdrng::array<std::uint8_t, 2> PERM = {1, 0};
 };
 
 template <> struct PhiloxConstants<2, 32> {
-  static constexpr std::array<std::uint32_t, 1> MUL = {0xD256D193};
-  static constexpr std::array<std::uint32_t, 1> BUMP = {0x9E3779B9};
-  static constexpr std::array<std::uint8_t, 1> PERM = {0};
+  static constexpr simdrng::array<std::uint32_t, 1> MUL = {0xD256D193};
+  static constexpr simdrng::array<std::uint32_t, 1> BUMP = {0x9E3779B9};
+  static constexpr simdrng::array<std::uint8_t, 1> PERM = {0};
 };
 
 template <> struct PhiloxConstants<4, 64> {
-  static constexpr std::array<std::uint64_t, 2> MUL = {0xD2E7470EE14C6C93ULL, 0xCA5A826395121157ULL};
-  static constexpr std::array<std::uint64_t, 2> BUMP = {0x9E3779B97F4A7C15ULL, 0xBB67AE8584CAA73BULL};
-  static constexpr std::array<std::uint8_t, 2> PERM = {1, 0};
+  static constexpr simdrng::array<std::uint64_t, 2> MUL = {0xD2E7470EE14C6C93ULL, 0xCA5A826395121157ULL};
+  static constexpr simdrng::array<std::uint64_t, 2> BUMP = {0x9E3779B97F4A7C15ULL, 0xBB67AE8584CAA73BULL};
+  static constexpr simdrng::array<std::uint8_t, 2> PERM = {1, 0};
 };
 
 template <> struct PhiloxConstants<2, 64> {
-  static constexpr std::array<std::uint64_t, 1> MUL = {0xD2B74407B1CE6E93ULL};
-  static constexpr std::array<std::uint64_t, 1> BUMP = {0x9E3779B97F4A7C15ULL};
-  static constexpr std::array<std::uint8_t, 1> PERM = {0};
+  static constexpr simdrng::array<std::uint64_t, 1> MUL = {0xD2B74407B1CE6E93ULL};
+  static constexpr simdrng::array<std::uint64_t, 1> BUMP = {0x9E3779B97F4A7C15ULL};
+  static constexpr simdrng::array<std::uint8_t, 1> PERM = {0};
 };
 
 } // namespace internal
@@ -320,9 +320,9 @@ private:
     // shortcut: indexing the static constexpr C::MUL/PERM/BUMP with a runtime j
     // takes the host object's address, which traps in device code; copy to
     // constexpr locals first, upgrade when nvcc folds static member reads.
-    constexpr simdrng::array<word_type, PAIRS> MUL = simdrng_bit_cast<simdrng::array<word_type, PAIRS>>(C::MUL);
-    constexpr simdrng::array<std::uint8_t, PAIRS> PERM = simdrng_bit_cast<simdrng::array<std::uint8_t, PAIRS>>(C::PERM);
-    constexpr simdrng::array<word_type, PAIRS> BUMP = simdrng_bit_cast<simdrng::array<word_type, PAIRS>>(C::BUMP);
+    constexpr simdrng::array<word_type, PAIRS> MUL = C::MUL;
+    constexpr simdrng::array<std::uint8_t, PAIRS> PERM = C::PERM;
+    constexpr simdrng::array<word_type, PAIRS> BUMP = C::BUMP;
     simdrng::array<word_type, PAIRS> hi{};
     simdrng::array<word_type, PAIRS> lo{};
     for (std::uint8_t j = 0; j < PAIRS; ++j) {

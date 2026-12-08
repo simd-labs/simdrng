@@ -4,7 +4,7 @@ Installation
 Requirements
 ------------
 
-- C++20 compiler (GCC 13+, Clang 17+, MSVC 19.38+, Apple Clang 15+)
+- C++20 compiler (GCC 10+, Clang 17+, MSVC 19.38+, Apple Clang 15+)
 - CMake 3.16+
 - For the Python bindings: Python 3.10+, numpy 1.23+
 

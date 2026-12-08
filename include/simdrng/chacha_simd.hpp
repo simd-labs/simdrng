@@ -108,7 +108,7 @@ template <class Arch, std::uint8_t R> struct ChaChaState {
     const auto cache_batch = m_cache_index >> SIMD_WIDTH_SHIFT;
     const auto lane = m_cache_index & SIMD_WIDTH_MASK;
     ++m_cache_index;
-    return std::bit_cast<matrix_type>(m_cache[cache_batch][lane]);
+    return simdrng_bit_cast<matrix_type>(m_cache[cache_batch][lane]);
   }
 
 private:
@@ -320,11 +320,11 @@ public:
   static constexpr SIMDRNG_ALWAYS_INLINE auto(max)() noexcept { return (std::numeric_limits<result_type>::max)(); }
 
   static constexpr SIMDRNG_ALWAYS_INLINE matrix_type results_to_block(const result_cache_type &results) noexcept {
-    return std::bit_cast<matrix_type>(results);
+    return simdrng_bit_cast<matrix_type>(results);
   }
 
   static constexpr SIMDRNG_ALWAYS_INLINE result_cache_type block_to_results(const matrix_type &block) noexcept {
-    return std::bit_cast<result_cache_type>(block);
+    return simdrng_bit_cast<result_cache_type>(block);
   }
 
   static constexpr std::array<matrix_word, KEY_WORDCOUNT> seed_to_key(result_type seed) noexcept {
