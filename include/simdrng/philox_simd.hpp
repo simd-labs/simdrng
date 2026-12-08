@@ -212,11 +212,15 @@ private:
     // literal; the generic scatter below handles every other (N, W, Arch) combo.
     constexpr bool kSquareTranspose = (RESULTS_PER_BLOCK == N) && (N == SIMD_WIDTH);
     if constexpr (kSquareTranspose) {
-      std::array<simd_type, SIMD_WIDTH> regs;
-      poet::static_for<0, N>([&](auto I) SIMDRNG_ALWAYS_INLINE_LAMBDA { regs[I] = ctr_simd[I]; });
+      // Transpose double batches: xsimd's 64-bit integer transpose casts the row
+      // pointers to batch<double>*, which breaks strict aliasing (GCC 11 -O3).
+      std::array<xsimd::batch<double, Arch>, SIMD_WIDTH> regs;
+      poet::static_for<0, N>([&](auto I)
+                                 SIMDRNG_ALWAYS_INLINE_LAMBDA { regs[I] = xsimd::bitwise_cast<double>(ctr_simd[I]); });
       xsimd::transpose(regs.data(), regs.data() + SIMD_WIDTH);
-      poet::static_for<0, SIMD_WIDTH>(
-          [&](auto Lane) SIMDRNG_ALWAYS_INLINE_LAMBDA { regs[Lane].store_aligned(cache + Lane * RESULTS_PER_BLOCK); });
+      poet::static_for<0, SIMD_WIDTH>([&](auto Lane) SIMDRNG_ALWAYS_INLINE_LAMBDA {
+        xsimd::bitwise_cast<word_type>(regs[Lane]).store_aligned(cache + Lane * RESULTS_PER_BLOCK);
+      });
     } else {
       constexpr std::uint8_t WORDS_PER_RESULT = static_cast<std::uint8_t>(64 / W);
       alignas(simd_type::arch_type::alignment()) std::array<word_type, SIMD_WIDTH> regs[N];

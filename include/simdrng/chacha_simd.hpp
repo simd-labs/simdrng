@@ -150,8 +150,13 @@ private:
     auto *SIMDRNG_RESTRICT working = x.data();
     poet::static_for<0, BLOCK_SEGMENTCOUNT>([&](auto Seg) {
       auto *SIMDRNG_RESTRICT segment_begin = working + Seg * SIMD_WIDTH;
-      xsimd::transpose(segment_begin, segment_begin + SIMD_WIDTH);
-      poet::static_for<0, SIMD_WIDTH>([&](auto Lane) { cache_lanes[Lane][Seg] = segment_begin[Lane]; });
+      // Transpose float batches: xsimd's 32-bit integer transpose casts the row
+      // pointers to batch<float>*, which breaks strict aliasing (GCC 11 -O3).
+      std::array<xsimd::batch<float, Arch>, SIMD_WIDTH> rows;
+      poet::static_for<0, SIMD_WIDTH>([&](auto I) { rows[I] = xsimd::bitwise_cast<float>(segment_begin[I]); });
+      xsimd::transpose(rows.data(), rows.data() + SIMD_WIDTH);
+      poet::static_for<0, SIMD_WIDTH>(
+          [&](auto Lane) { cache_lanes[Lane][Seg] = xsimd::bitwise_cast<matrix_word>(rows[Lane]); });
     });
   }
 

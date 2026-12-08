@@ -72,6 +72,11 @@ Pre-1.0, the public API may change between minor versions.
 
 ### Fixed
 
+- Philox4x64 SIMD output was wrong with GCC 11 at `-O3` on AVX2, where the output
+  block goes through a 4x4 transpose (`testPhiloxSIMD` failed). xsimd transposes
+  integer batches through `batch<double>*` and `batch<float>*` casts, which break
+  strict aliasing. `PhiloxSIMD` and `ChaChaSIMD` now transpose real floating-point
+  batches and convert with `xsimd::bitwise_cast`.
 - Python: setting a Xoshiro SIMD state with the wrong `s` or `cache` length raises
   `ValueError`; before, it read past the end of a short list.
 - `Philox` wrong output on CUDA devices: `single_round` indexed the static

@@ -33,6 +33,7 @@ jobs:
           - { compiler: clang, version: "14" }
         include:
           # Older compilers: single ISA to contain matrix cost.
+          - { compiler: gcc, version: "11", isa: native }
           - { compiler: gcc, version: "13", isa: native }
           - { compiler: clang, version: "18", isa: native }
     steps:
