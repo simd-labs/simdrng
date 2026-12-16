@@ -11,48 +11,43 @@ Pre-1.0, the public API may change between minor versions.
 ### Added
 
 - `ChaCha::result_index()` on the scalar generator, as on `ChaChaSIMD`.
-- MWC64X/32: a new scalar generator (`MWC64X32` in `simdrng/mwc64x32.hpp`),
-  ported from Vigna's MWC64X_32.c (public domain). 32-bit output, period about
-  2^63, one 64-bit multiply per step, meant for register-scarce environments
-  (e.g. GPUs). Seeded from a 64-bit seed via SplitMix64 (`c = 1`, `x` = the low
-  32 bits of the first output). Offers `jump()` (2^32 steps), `long_jump()`
-  (2^48 steps) and `jump(n)` for arbitrary offsets; the jump arithmetic is
-  portable 64-bit modular multiplication (no `__int128`), so the header
-  compiles for MSVC and CUDA device code.
-- xoshiro256: arbitrary and power-of-two jump-ahead. `jump(n)` advances the state
-  by exactly `n` calls to the generator (computing `x^n mod P(x)` on the fly via
-  square-and-multiply in `GF(2)[x]`), addressing any stream offset in `[0, 2^64)`.
-  `jump(pow2{e})` advances by `2^e` (via `x^(2^e) mod P(x)`), reaching strides
-  beyond `2^64` with the same convention as the fixed jumps — `jump(pow2{128})`
-  equals `jump()`. Both are available on `XoshiroScalar`, `XoshiroNative`, the
-  dispatched `XoshiroSIMD`, and the Python bindings (`pow2` is exported there).
-  The fixed `jump()`/`mid_jump()`/`long_jump()` strides are unchanged.
-- Per-thread stream constructors for the scalar generators (`SplitMix::stream`,
-  `XoshiroScalar::stream`, `MWC64X32::stream`, `Philox::stream`, `ChaCha::stream`):
-  a `SIMDRNG_HD constexpr` factory `(seed, stream index)` that starts thread i at
-  a disjoint stream in O(log i) (xoshiro: i × 2^128 jump, MWC: i × 2^32 jump,
-  SplitMix: i × 2^32 Weyl steps, Philox: index in the top counter bits, ChaCha:
-  index as the nonce), on host and CUDA device.
+- `MWC64X32` (`simdrng/mwc64x32.hpp`): a scalar generator ported from Vigna's
+  MWC64X_32.c (public domain), for hardware with few registers such as GPUs.
+  32-bit output, period about 2^63, one 64-bit multiply per step. SplitMix64
+  seeds it (`c = 1`, `x` = the low 32 bits of the first output). `jump()` is
+  2^32 steps, `long_jump()` 2^48 steps, and `jump(n)` takes any offset. The jumps
+  use 64-bit modular multiplication without `__int128`, so the header compiles
+  with MSVC and in CUDA device code.
+- xoshiro256: `jump(n)` advances the state by exactly `n` steps, for any `n` in
+  `[0, 2^64)`, with `x^n mod P(x)` by square-and-multiply in `GF(2)[x]`.
+  `jump(pow2{e})` advances by `2^e`, also past `2^64`; `jump(pow2{128})` equals
+  `jump()`. `XoshiroScalar`, `XoshiroNative`, `XoshiroSIMD` and the Python
+  bindings (which export `pow2`) have both. The fixed `jump()`, `mid_jump()` and
+  `long_jump()` strides do not change.
+- `stream(seed, i)` on the scalar generators (`SplitMix`, `XoshiroScalar`,
+  `MWC64X32`, `Philox`; `ChaCha::stream` takes a key): a `SIMDRNG_HD constexpr`
+  factory that starts thread i at a disjoint stream in at most O(log i), on host
+  and CUDA device. Xoshiro jumps i × 2^128 steps, MWC64X32 i × 2^32 steps,
+  SplitMix i × 2^32 Weyl steps; Philox puts i in the top counter bits and ChaCha
+  uses i as the nonce.
 - CUDA device support for the five scalar generators (`SplitMix`, `XoshiroScalar`,
-  `ChaCha`, `Philox`, `MWC64X32`): `macros.hpp` defines `SIMDRNG_HD`
-  (`__host__ __device__` under nvcc/hipcc, empty otherwise) and every scalar
-  member carries it, so the classes run in CUDA kernels; the `SIMDRNG_CUDA`
-  CMake option (default `OFF`) enables the CUDA language and builds
-  `tests/test_cuda.cu`, which requires device output to equal host output.
-  `macros.hpp` has `simdrng::array`, a device-safe array type, and `simdrng::rotl`,
-  a constexpr left-rotate function for unsigned types. In nvcc, `simdrng_bit_cast`
-  uses `__builtin_bit_cast`. The headers compile in device code without
-  `--expt-relaxed-constexpr`.
+  `ChaCha`, `Philox`, `MWC64X32`). `macros.hpp` defines `SIMDRNG_HD`
+  (`__host__ __device__` under nvcc and hipcc, else empty) and every scalar
+  member has it. `macros.hpp` also has `simdrng::array`, an array type for device
+  code, and `simdrng::rotl`, a constexpr left rotate for unsigned types. In nvcc,
+  `simdrng_bit_cast` uses `__builtin_bit_cast`. The headers compile in device
+  code without `--expt-relaxed-constexpr`. The `SIMDRNG_CUDA` option (default
+  `OFF`) builds `tests/test_cuda.cu`, which requires device output to equal host
+  output.
 
 ### Removed
 
 - CodSpeed regression tracking: the `codspeed` workflow and CMake preset, the
   `SIMDRNG_ENABLE_CODSPEED` option, and the codspeed-cpp fetch. Benchmarks
   still run via Google Benchmark.
-- The scalar-only build mode (`SIMDRNG_WITH_XSIMD=OFF`) and its dependency-free
-  header install. xsimd and poet are now mandatory; the SIMD backends are always
-  built. Consumers who only want a scalar generator can include
-  `simdrng/xoshiro_scalar.hpp` directly.
+- The scalar-only build mode (`SIMDRNG_WITH_XSIMD=OFF`) and its install without
+  dependencies. The build always needs xsimd and poet. The scalar headers, such
+  as `simdrng/xoshiro_scalar.hpp`, still need only the standard library.
 - The self-contained scalar single-header (`simdrng-scalar.hpp`); only the
   SIMD-capable `simdrng.hpp` is published to the `single-header` branch.
 
@@ -65,17 +60,19 @@ Pre-1.0, the public API may change between minor versions.
   in C++17 on GCC, clang and nvcc, which accept them there.
 - `XoshiroSIMD` and `XoshiroNative` run 8 lanes on every ISA. Lane i is the seed
   state jumped i times, and each step outputs lanes 0..7 in order. One seed now
-  gives one stream on every CPU; before, the lane count was the SIMD width, so
-  SSE2 (2 lanes) and AVX2 (4 lanes) streams differed from AVX-512 (8 lanes) ones.
-  Streams on CPUs below AVX-512 (SSE2, AVX2, NEON, RVV) differ from earlier
-  versions. The flat state (`get_flat_state`, Python `state["s"]`) is 32 words
-  on every ISA.
+  gives one stream on every CPU. Before, the lane count was the SIMD width (2 on
+  SSE2, 4 on AVX2, 8 on AVX-512), so streams on CPUs below AVX-512 (SSE2, AVX2,
+  NEON, RVV) differ from earlier versions. The flat state (`get_flat_state`,
+  Python `state["s"]`) is 32 words on every ISA.
 - poet is now integrated via `add_subdirectory` (its `add_subdirectory` bug is
   fixed upstream) and pinned to release `v0.0.3`; xsimd is pinned to
   `xtensor-stack/xsimd` master 59d7384d (de-forked).
 - The Python extension builds with nanobind 3.1.0 (was 2.13.0). The tests use
   Catch2 3.16.1 and Google Benchmark 1.10.0; CPM.cmake is 0.43.2.
-- `XoshiroScalar::getState()`, `Philox::getKey()`, `Philox::getCounterForSerde()`, and `Philox::result_cache()` return a copy of the `std::array`, not a `const` reference. Code that keeps the reference or takes its address must store the value.
+- `XoshiroScalar::getState()`, `Philox::getKey()`, `Philox::getCounterForSerde()`
+  and `Philox::result_cache()` return a copy of the `std::array`, not a `const`
+  reference. Code that keeps the reference or takes its address must store the
+  value.
 
 ### Fixed
 
@@ -91,10 +88,9 @@ Pre-1.0, the public API may change between minor versions.
   sets as `-m` flags, because `-march=x86-64-v3` needs GCC 11.
 - Python: setting a Xoshiro SIMD state with the wrong `s` or `cache` length raises
   `ValueError`; before, it read past the end of a short list.
-- `Philox` wrong output on CUDA devices: `single_round` indexed the static
-  `constexpr` round-constant arrays with a runtime loop variable, which device
-  code must not do because it takes the host object's address; the constants
-  are now copied to `constexpr` locals first.
+- `Philox` gave wrong output on CUDA devices. `single_round` indexed the static
+  `constexpr` round-constant arrays with a runtime index, which takes the address
+  of the host object. The constants now go to `constexpr` locals first.
 - GCC builds at `-O0` with AddressSanitizer took more than 20 minutes for one
   Philox dispatch TU; now the whole sanitizer build takes 32 s (6 jobs). GCC and clang
   force inlining (`SIMDRNG_ALWAYS_INLINE`, `SIMDRNG_FLATTEN`) only in optimized

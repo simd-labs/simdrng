@@ -1,29 +1,17 @@
 SplitMix64
 ==========
 
-What it is
-----------
+SplitMix64 (Steele) is a small 64-bit generator: a Weyl sequence (the state
+increases by the golden-ratio constant at each call) followed by a mix function.
+Its period is 2\ :sup:`64`.
 
-SplitMix64 (Steele; recommended by Vigna for seeding) is a tiny, fast 64-bit
-generator built from a Weyl sequence (the state is bumped by the golden-ratio
-constant each call) followed by an avalanche mix. Its period is 2\ :sup:`64`.
+simdrng uses SplitMix64 to expand a 64-bit seed into the state of the other
+generators, as Vigna recommends. Thus low-entropy seeds (``0``, ``1``, ...)
+give good start states. Use it directly to make several 64-bit seeds from one
+seed. For random streams, use :doc:`xoshiro`, :doc:`philox` or :doc:`chacha`.
 
-When to use it
---------------
-
-SplitMix64 is **a seeding helper, not a general-purpose engine**. simdrng uses
-it internally to expand a single 64-bit seed into the larger state of the other
-generators, so that even low-entropy seeds (``0``, ``1``, …) produce
-well-distributed starting states. Use it directly when you need to derive
-several independent 64-bit seeds from one master seed; for actual random
-streams use :doc:`xoshiro`, :doc:`philox`, or :doc:`chacha`.
-
-Scalar only
------------
-
-SplitMix64 has a single scalar implementation — there is no SIMD-dispatch or
-``-march=native`` variant, because it exists to seed the other engines rather
-than to produce bulk output.
+SplitMix64 is scalar only: it seeds the other generators and does not make bulk
+output.
 
 .. code-block:: cpp
 
@@ -31,21 +19,10 @@ than to produce bulk output.
 
    simdrng::SplitMix sm(seed);
    std::uint64_t a = sm();            // a derived seed
-   std::uint64_t b = sm();            // another, independent of a
-
-Each call advances the state and returns the next mixed value, so successive
-calls yield independent 64-bit seeds.
-
-Periods and streams
--------------------
-
-SplitMix64 has a period of 2\ :sup:`64`. simdrng uses it only to expand a 64-bit
-seed into the larger state of the other engines. See :ref:`gen-properties` for
-the full period table.
+   std::uint64_t b = sm();            // the next derived seed
 
 References
 ----------
 
-Using SplitMix64 to seed the other generators follows S. Vigna's explicit
-recommendation (https://prng.di.unimi.it/), quoted under :ref:`seeding`. See
-:doc:`/references`.
+The seeding recommendation is from S. Vigna (https://prng.di.unimi.it/), quoted
+under :ref:`seeding`. See :doc:`/references`.

@@ -58,7 +58,7 @@ template <> struct PhiloxConstants<2, 64> {
  * an incrementing counter, so an arbitrary stream position can be computed
  * directly with no sequential dependency. That makes it a natural fit for
  * parallel / GPU-style workloads where each work item derives its own
- * non-overlapping sub-stream from (seed, counter).
+ * non-overlapping sub-stream with stream(seed, index).
  *
  * @tparam N Number of counter words per block (2 or 4).
  * @tparam W Word width in bits (32 or 64).

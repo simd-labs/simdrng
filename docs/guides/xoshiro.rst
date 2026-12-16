@@ -1,26 +1,13 @@
 Xoshiro256++
 ============
 
-What it is
-----------
+xoshiro256++ is the all-purpose 64-bit generator of Blackman and Vigna: a
+scrambled-linear generator with a period of 2\ :sup:`256` − 1. It is the default
+choice when the application does not need cryptographic quality or counter-based
+streams (for those, see :doc:`philox`).
 
-xoshiro256++ is Blackman & Vigna's all-purpose 64-bit generator: a small,
-extremely fast scrambled-linear engine with a period of
-2\ :sup:`256` − 1 that passes the full BigCrush / PractRand batteries. It is the
-default ``simdrng::Xoshiro``.
-
-When to use it
---------------
-
-Reach for xoshiro256++ as the **general-purpose default** — simulation,
-sampling, games, procedural generation — anywhere you want maximum throughput
-of high-quality 64-bit values and do not need cryptographic guarantees or
-stateless counter-based seeking (use :doc:`philox` for the latter).
-
-Scalar, SIMD dispatch, and native
-----------------------------------
-
-Three implementations share one interface; pick by include and type:
+Types
+-----
 
 .. list-table::
    :header-rows: 1
@@ -28,70 +15,63 @@ Three implementations share one interface; pick by include and type:
 
    * - Type
      - Header
-     - Use when
+     - Use
    * - ``XoshiroScalar``
      - ``<simdrng/xoshiro_scalar.hpp>``
-     - Portable, dependency-free, ``constexpr``-friendly single-stream use.
+     - Scalar, ``constexpr``, no dependencies, CUDA device code.
    * - ``XoshiroSIMD``
      - ``<simdrng/xoshiro_simd.hpp>``
-     - One binary, many CPUs: the SIMD tier is chosen at runtime via xsimd
-       dispatch (AVX-512 / AVX2 / SSE2 / NEON / …).
+     - SIMD tier selected at run time (needs ``SIMDRNG_DISPATCH=ON``).
    * - ``XoshiroNative``
      - ``<simdrng/xoshiro_simd.hpp>``
-     - You build with ``-march=native`` and want the widest width inlined with
-       no dispatch indirection.
+     - SIMD with the ISA of the build flags, for example ``-march=native``.
 
-``simdrng::Xoshiro`` (from ``<simdrng/xoshiro.hpp>``) aliases ``XoshiroSIMD``
-when built with xsimd, and ``XoshiroScalar`` otherwise.
+``simdrng::Xoshiro`` (``<simdrng/xoshiro.hpp>``) is ``XoshiroSIMD`` when the
+library is built with ``SIMDRNG_DISPATCH=ON``, else ``XoshiroNative``.
 
 ``XoshiroSIMD`` and ``XoshiroNative`` run 8 xoshiro256++ lanes on every ISA.
 Lane ``i`` is the seed state jumped ``i`` times, and each step outputs lanes 0
-to 7 in order. One seed gives the same stream on every CPU. This stream is not
-the ``XoshiroScalar`` stream.
+to 7 in order. Thus one seed gives the same stream on every CPU. This stream is
+not the ``XoshiroScalar`` stream.
 
 .. code-block:: cpp
 
    #include <simdrng/xoshiro.hpp>
 
-   simdrng::Xoshiro rng(42);          // seed (SplitMix64-expanded internally)
+   simdrng::Xoshiro rng(42);          // seed, expanded with SplitMix64
    std::uint64_t x = rng();           // next 64-bit value
    double u = rng.uniform();          // double in [0, 1)
 
-The SIMD types refill an internal cache with wide batches, so an ordinary
-generate loop runs vectorised — there is no separate bulk-fill API.
+The SIMD types fill an internal cache with SIMD batches. ``generate(buf, n)``
+and ``fill_uniform(buf, n)`` write directly to the buffer.
 
-Periods and streams
--------------------
+Streams and jumps
+-----------------
 
-xoshiro256++ has a period of 2\ :sup:`256` − 1. The seed is expanded through
-SplitMix64 (see :doc:`splitmix`) so even low-entropy seeds give sound state. For
-independent parallel streams, pass ``thread_id`` and ``cluster_id``:
+SplitMix64 expands the seed (see :doc:`splitmix`), so low-entropy seeds such as
+``0`` give a good state. ``thread_id`` and ``cluster_id`` select
+non-overlapping streams:
 
 .. code-block:: cpp
 
    simdrng::Xoshiro rng(seed, thread_id, cluster_id);
 
-Internally ``jump()`` carves out non-overlapping per-thread subsequences and
-``long_jump()`` per-cluster starting points. See :ref:`gen-properties` for the
-exact jump spacing and the full period table.
+``jump()`` advances 2\ :sup:`128` steps for each thread and ``long_jump()``
+2\ :sup:`192` steps for each cluster (see :ref:`gen-properties`).
 
-To address an arbitrary stream offset, ``jump(n)`` advances the state by exactly
-``n`` calls to the generator. It builds the jump polynomial ``x^n mod P(x)`` on
-the fly (square-and-multiply in GF(2)[x]), so any ``n`` in ``[0, 2^64)`` works.
-For power-of-two strides (including those beyond ``2^64``), pass a ``pow2`` tag:
-``jump(pow2{e})`` advances by ``2^e`` — the same convention as the fixed jumps,
-so ``jump(pow2{128})`` is identical to ``jump()``.
+``jump(n)`` advances the state by exactly ``n`` steps, for any ``n`` in
+``[0, 2^64)``. It computes ``x^n mod P(x)`` by square-and-multiply in
+GF(2)[x]. ``jump(pow2{e})`` advances by 2\ :sup:`e`, also past 2\ :sup:`64`;
+``jump(pow2{128})`` equals ``jump()``.
 
 .. code-block:: cpp
 
-   rng.jump(offset);        // skip ahead `offset` outputs in O(log offset)
-   rng.jump(pow2{200});     // skip ahead 2^200 outputs
-   rng.jump(pow2{128});     // == rng.jump()
+   rng.jump(offset);                 // skip `offset` outputs in O(log offset)
+   rng.jump(simdrng::pow2{200});     // skip 2^200 outputs
+   rng.jump(simdrng::pow2{128});     // same as rng.jump()
 
 References
 ----------
 
-xoshiro256++ and its SplitMix64 seeding follow D. Blackman and S. Vigna,
-*Scrambled Linear Pseudorandom Number Generators* (the design and the ``++``
-scrambler) and S. Vigna's https://prng.di.unimi.it/ (seeding and the shootout).
-See :doc:`/references`.
+D. Blackman and S. Vigna, *Scrambled Linear Pseudorandom Number Generators*,
+and https://prng.di.unimi.it/. See :doc:`/references`.

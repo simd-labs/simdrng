@@ -1,26 +1,22 @@
 ChaCha
 ======
 
-What it is
-----------
+ChaCha is the stream-cipher core of Bernstein (a variant of Salsa20), used here
+as a counter-based generator. Each 64-byte block is a function of a 256-bit key,
+a 64-bit block counter and a 64-bit nonce, after ``R`` rounds. simdrng has
+ChaCha8, ChaCha12 and ChaCha20.
 
-ChaCha is Bernstein's stream-cipher core (a variant of Salsa20) repurposed here
-as a counter-based RNG. Each 64-byte block is a pure function of a 256-bit key,
-a 64-bit block counter and a 64-bit nonce, run through ``R`` quarter-round
-rounds. simdrng ships the three standard strengths: **ChaCha8**, **ChaCha12**
-and **ChaCha20**.
+ChaCha has the statistical quality of a cipher. ChaCha12 and ChaCha20 are the
+cryptographic round counts; ChaCha8 is faster with less margin. The same
+``(key, counter, nonce)`` gives the same stream. For fast non-cryptographic
+output, :doc:`xoshiro` is faster.
 
-When to use it
---------------
+The seed constructor makes the key from a 64-bit seed with SplitMix64, so that
+key has at most 64 bits of entropy. For cryptographic use, give a random
+256-bit key.
 
-Use ChaCha when you want **cryptographic-grade statistical quality** or a
-CSPRNG-style stream: the higher round counts (12, 20) are the cryptographic
-choices, while ChaCha8 trades margin for speed. Because the block is a function
-of ``(key, counter, nonce)``, streams are reproducible and seekable. For raw
-throughput of non-cryptographic randomness, :doc:`xoshiro` is faster.
-
-Scalar, SIMD dispatch, and native
-----------------------------------
+Types
+-----
 
 .. list-table::
    :header-rows: 1
@@ -28,17 +24,16 @@ Scalar, SIMD dispatch, and native
 
    * - Type
      - Header
-     - Use when
+     - Use
    * - ``ChaCha<R>``
      - ``<simdrng/chacha.hpp>``
-     - Portable, dependency-free scalar core (constructed from an explicit
-       256-bit key).
-   * - ``ChaChaSIMD<R>`` / ``ChaCha8SIMD`` …
+     - Scalar, no dependencies, CUDA device code. Takes a 256-bit key.
+   * - ``ChaChaSIMD<R>``, ``ChaCha8SIMD`` ...
      - ``<simdrng/chacha_simd.hpp>``
-     - Runtime SIMD dispatch; also offers a seed constructor.
-   * - ``ChaChaNative<R>`` / ``ChaCha20Native`` …
+     - SIMD tier selected at run time. Also takes a seed.
+   * - ``ChaChaNative<R>``, ``ChaCha20Native`` ...
      - ``<simdrng/chacha_simd.hpp>``
-     - Built with ``-march=native`` for the widest width with no dispatch.
+     - SIMD with the ISA of the build flags. Also takes a seed.
 
 .. code-block:: cpp
 
@@ -48,22 +43,20 @@ Scalar, SIMD dispatch, and native
    std::uint64_t x = rng();
    double u = rng.uniform();
 
-The scalar ``ChaCha<R>`` is constructed from an explicit key, counter and nonce
-(``ChaCha<20> rng(key, counter, nonce)``); the SIMD/native types add a
-seed-based constructor that derives the key for you.
+The scalar type takes ``ChaCha<20> rng(key, counter, nonce)``.
 
-Periods and streams
--------------------
+Streams
+-------
 
-``R`` is always rounded up to an even number (odd and even rounds are issued in
-pairs). Within a fixed ``(key, nonce)`` the 64-bit block counter gives a period
-of 2\ :sup:`64` blocks. Re-running with the same ``(seed/key, counter, nonce)``
-reproduces the stream exactly, and bumping the counter or nonce yields
-independent streams. See :ref:`gen-properties` for the full period table.
+For one ``(key, nonce)``, the 64-bit block counter gives a period of
+2\ :sup:`64` blocks. A different nonce gives a different stream:
+``ChaCha<R>::stream(key, i)`` uses ``i`` as the nonce. Use an even ``R``: for
+odd ``R``, the scalar type does ``R + 1`` rounds and the SIMD types do
+``R - 1``. See :ref:`gen-properties`.
 
 References
 ----------
 
-ChaCha is D. J. Bernstein's *ChaCha, a variant of Salsa20*
-(https://cr.yp.to/chacha.html); the ChaCha20 output is cross-checked against
-`Monocypher <https://monocypher.org/>`_ in the test suite. See :doc:`/references`.
+D. J. Bernstein, *ChaCha, a variant of Salsa20* (https://cr.yp.to/chacha.html).
+The tests compare the ChaCha20 output with
+`Monocypher <https://monocypher.org/>`_. See :doc:`/references`.

@@ -1,10 +1,9 @@
 Benchmarks
 ==========
 
-The benchmark harness uses Google Benchmark, optionally augmented with
-hardware counters via libpfm on Linux. Each push to ``main`` runs the full
-matrix across several compilers; JSON results and generated SVG charts are
-committed to the orphan ``benchmark-results`` branch.
+The benchmarks use Google Benchmark, with hardware counters from libpfm on Linux.
+Each push to ``main`` runs them with several compilers and commits the JSON
+results and the SVG charts to the orphan ``benchmark-results`` branch.
 
 The latest charts (gcc-15):
 
@@ -23,75 +22,64 @@ The latest charts (gcc-15):
 Performance
 -----------
 
-The charts above measure the two regimes that matter when picking a generator:
-*single-value latency* and *bulk throughput*. They tell different stories, so
-read them together.
+The charts measure single-value latency and bulk throughput. The two give
+different results, so read them together.
 
 Generating ``u64``
-~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
 
 ``u64`` is the native output of every engine (``result_type`` is
-``std::uint64_t``): ``operator()`` returns one value, ``generate(buf, n)`` fills
-a buffer. Everything else — doubles, distributions — is built on top of it, so
-this is the number to look at first.
+``std::uint64_t``). ``operator()`` returns one value and ``generate(buf, n)``
+fills a buffer. Doubles and distributions use this output, so look at this
+number first.
 
-Every SIMD engine generates a **256-value block** at a time into an internal
-buffer and hands it out one value per ``operator()`` call; the block is refilled
-only when it drains. The benchmarks run millions of iterations, so the
-single-value latency you see already includes that refill, amortised across the
-256 calls between refills (well under 0.5 ns/call) — it is *not* dominated by
-the fill cost.
+The SIMD engines fill an internal cache and ``operator()`` returns one value
+from it. The Xoshiro and Philox caches hold 256 values. The ChaCha cache holds
+32 to 256 values, by SIMD width. The latency in the charts includes the
+amortised refill, well under 0.5 ns per call.
 
-What the per-call number *is* dominated by is the buffered read itself: load the
-cursor, load ``buffer[cursor]``, write the cursor back. That memory round-trip
-costs a few nanoseconds, and for an engine as cheap as Xoshiro it is more
-expensive than just computing the next value in registers — which is why
-**scalar Xoshiro single-value (~1 ns) beats SIMD/Native (~3 ns)**. (Native shows
-the same ~3 ns as the dispatched SIMD path, confirming the cost is the buffered
-read, not runtime dispatch.) For engines whose per-value compute is expensive,
-the buffered SIMD block wins even one-at-a-time: ChaCha20 is ~3.5x and Philox4x32
-~1.8x faster in SIMD than scalar.
+The buffered read itself sets the per-call cost: load the cursor, load
+``buffer[cursor]``, store the cursor. This costs a few nanoseconds. For Xoshiro,
+it costs more than the computation of the next value in registers, so scalar
+Xoshiro (~1 ns) is faster than SIMD and Native (~3 ns) for single values. Native
+has the same ~3 ns as the dispatched type, so the cost is the buffered read and
+not the dispatch. For engines with more computation per value, the SIMD types
+are faster also for single values: ChaCha20 ~3.5x and Philox4x32 ~1.8x of the
+scalar type.
 
-Bulk ``generate()`` is a different story. The SIMD lanes run flat out, writing
-straight to the caller's buffer with no per-element cursor, so the read overhead
-vanishes: Xoshiro reaches ~2.3x its scalar loop (sub-0.5 ns/value). **Use the
-bulk API whenever you need many values at once** (filling a tensor, a batch of
-draws) — it is the fastest path by a wide margin. Reserve single-value calls for
-when results are consumed one at a time (rejection sampling, branchy
-Monte-Carlo inner loops), and prefer the scalar engine there for cheap
+Bulk ``generate()`` writes directly to the buffer of the caller, with no cursor
+for each value. Xoshiro gets ~2.3x of its scalar loop (below 0.5 ns per value).
+Use the bulk calls when the code needs many values at once, for example to fill
+a tensor. Use single-value calls when the code uses one value at a time (for
+example rejection sampling), and use the scalar engine there for the fast
 generators.
 
-Generating doubles: ``uniform()`` vs ``std::uniform_real_distribution``
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Generating doubles: ``uniform()`` and ``std::uniform_real_distribution``
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-There are two ways to turn ``u64`` into a uniform ``double`` in ``[0, 1)``:
+* ``uniform()`` scales the top 53 bits: ``(x >> 11) * 0x1.0p-53``. This adds one
+  shift and one multiply to the ``u64`` cost.
+* ``std::uniform_real_distribution<double>`` is portable but does more work for
+  each value (range handling, possibly more than one generator call).
 
-* The built-in ``uniform()`` takes the top 53 bits and scales them:
-  ``(x >> 11) * 0x1.0p-53``. One shift and one multiply on a value the engine
-  already produced — essentially free on top of the ``u64`` cost.
-* ``std::uniform_real_distribution<double>`` is the portable standard-library
-  route. It is correct and engine-agnostic, but does considerably more work per
-  draw (range handling, potentially multiple generator pulls).
+Scalar Xoshiro gives a double in ~1.6 ns with ``uniform()`` and in ~5.2 ns with
+``std::uniform_real_distribution``, about 3x. Both give a uniform ``[0, 1)``.
+Use the standard distribution only for its exact semantics or for a range other
+than ``[0, 1)``. For buffers, ``fill_uniform(buf, n)`` applies the same
+conversion to a bulk ``generate()``.
 
-The gap is large: scalar Xoshiro produces a double in ~1.6 ns via ``uniform()``
-versus ~5.2 ns through ``std::uniform_real_distribution`` — roughly **3x**. Both
-yield a uniform ``[0, 1)``; reach for the standard distribution only when you
-need its exact semantics or a non-unit range. For buffers, ``fill_uniform(buf,
-n)`` applies the shift-and-multiply over a bulk ``generate()``.
+The SIMD engines have no 32-bit integer or ``float`` output. Such output would
+give about twice the values per second and half the buffer size, because the
+cost follows the bytes generated.
 
-32-bit integer / ``float`` output paths are not currently exposed; a narrower
-element type would roughly double per-second element counts and halve the buffer
-footprint, since cost is dominated by bytes generated.
+Memory
+~~~~~~
 
-Memory requirements
-~~~~~~~~~~~~~~~~~~~~~
-
-Each generator instance is self-contained and heap-free: a small core state (the
-Xoshiro lanes, or the Philox counter+key — tens to ~100 bytes) plus the fixed
-**256-element output buffer** the single-value path draws from (2 KiB for u64).
-State and buffer are over-aligned to the SIMD register width so bulk stores stay
-aligned. There is no shared or global state, so instances are trivially copyable
-and safe to keep one-per-thread.
+Each instance has its own state and no heap memory: the core state (the Xoshiro
+lanes, or the Philox counter and key, tens of bytes to about 100 bytes) and the
+output cache (2 KiB for 256 ``u64`` values). The state and the cache are aligned
+to the SIMD register width. There is no shared or global state, so use one
+instance for each thread.
 
 Running benchmarks locally
 --------------------------

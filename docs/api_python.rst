@@ -1,10 +1,10 @@
 Python API
 ==========
 
-The ``simdrng`` module exposes every generator as a factory function that
-returns a ``numpy.random.Generator`` subclass. Bulk methods (``random``,
-``integers``, ``standard_normal``, …) transparently dispatch to the native
-C++ fast path with the GIL released.
+Each factory function of the ``simdrng`` module returns a
+``numpy.random.Generator`` subclass. The bulk methods (``random``,
+``integers``, ``standard_normal``, ...) call the C++ bulk fill with the GIL
+released.
 
 .. code-block:: python
 

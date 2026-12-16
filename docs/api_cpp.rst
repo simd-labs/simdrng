@@ -1,9 +1,8 @@
 C++ API Reference
 =================
 
-The complete C++ API is generated from the header doc-comments by Doxygen and
-rendered with Breathe/Exhale. Browse the full tree — namespaces, classes and
-files — from the root page below.
+Doxygen generates the C++ API from the header comments, and Breathe and Exhale
+render it. The root page below has the namespaces, the classes and the files.
 
 .. toctree::
    :maxdepth: 2

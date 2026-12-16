@@ -1,28 +1,18 @@
 Philox
 ======
 
-What it is
-----------
-
 Philox (Salmon et al., *Parallel Random Numbers: As Easy as 1, 2, 3*) is a
-counter-based generator: each output block is a keyed bijection of an
-incrementing counter. There is no sequential state to advance — output *N* is
-computed directly from counter *N* — which makes Philox **stateless and
-trivially parallel**. simdrng provides the four standard shapes ``2x32``,
-``4x32``, ``2x64`` and ``4x64`` (counter words × word width), each with the
-reference 10 rounds.
+counter-based generator: each output block is a keyed bijection of a counter.
+Block ``n`` comes directly from counter ``n``, with no sequential state. simdrng
+has the shapes ``2x32``, ``4x32``, ``2x64`` and ``4x64`` (counter words × word
+width), each with 10 rounds.
 
-When to use it
---------------
+Use Philox when each work item needs its own reproducible stream with no
+coordination, or when the code must seek to any block in O(1). For the fastest
+single stream, use :doc:`xoshiro`.
 
-Choose Philox when work items must each produce an independent, reproducible
-sub-stream **with no coordination** — GPU-style kernels, embarrassingly parallel
-Monte Carlo, or any case where you want to seek to an arbitrary stream position
-in O(1). If you instead want the fastest single sequential stream, prefer
-:doc:`xoshiro`.
-
-Scalar, SIMD dispatch, and native
-----------------------------------
+Types
+-----
 
 .. list-table::
    :header-rows: 1
@@ -30,44 +20,48 @@ Scalar, SIMD dispatch, and native
 
    * - Type
      - Header
-     - Use when
-   * - ``Philox<N,W,R>`` / ``Philox4x32`` …
+     - Use
+   * - ``Philox<N,W,R>``, ``Philox4x32`` ...
      - ``<simdrng/philox.hpp>``
-     - Portable, dependency-free, ``constexpr``-friendly scalar core.
-   * - ``PhiloxSIMD<…>`` / ``Philox4x32SIMD`` …
+     - Scalar, ``constexpr``, no dependencies, CUDA device code.
+   * - ``PhiloxSIMD<N,W,R>``, ``Philox4x32SIMD`` ...
      - ``<simdrng/philox_simd.hpp>``
-     - Runtime SIMD dispatch across CPUs from one binary.
-   * - ``PhiloxNative<…>`` / ``Philox4x64Native`` …
+     - SIMD tier selected at run time.
+   * - ``PhiloxNative<N,W,R>``, ``Philox4x64Native`` ...
      - ``<simdrng/philox_simd.hpp>``
-     - Built with ``-march=native`` for the widest width with no dispatch.
+     - SIMD with the ISA of the build flags.
 
 .. code-block:: cpp
 
    #include <simdrng/philox_simd.hpp>
 
-   simdrng::Philox4x32SIMD rng(seed, counter);   // (seed, starting counter)
+   simdrng::Philox4x32SIMD rng(seed, counter);   // key from seed, start block
    std::uint64_t x = rng();
    double u = rng.uniform();
 
-The 64-bit seed is expanded into the Philox key via SplitMix64 (see
-:doc:`splitmix`); the counter selects the starting stream position.
+SplitMix64 makes the key from the 64-bit seed (see :doc:`splitmix`).
+``counter`` goes into the low counter words: it is the start block, not a
+stream index. Thus ``rng(seed, 0)`` and ``rng(seed, 1)`` give the same stream,
+offset by one block.
 
-Periods and streams
--------------------
+Streams
+-------
 
-A ``Philox<N,W>`` block spans a counter space of 2\ :sup:`W·N`, so distinct
-counters give independent, non-overlapping streams with no setup. The common
-pattern is to fix the seed and assign each work item a disjoint counter range:
+The counter has ``N·W`` bits, so the period is 2\ :sup:`N·W` blocks. For
+disjoint streams, put the stream index in the high counter word.
+``Philox::stream(seed, i)`` does this for the scalar types; the SIMD types take
+the counter block directly:
 
 .. code-block:: cpp
 
-   simdrng::Philox4x64SIMD rng(seed, /*counter=*/ work_item_id);
+   auto g = simdrng::Philox4x64::stream(seed, i);        // scalar, O(1)
+   simdrng::Philox4x64SIMD rng(simdrng::Philox4x64SIMD::seed_to_key(seed), {0, 0, 0, i});
 
-See :ref:`gen-properties` for the full period table.
+The readme lists the stream length and the stream count of each shape. See also
+:ref:`gen-properties`.
 
 References
 ----------
 
-Philox is the counter-based design of J. K. Salmon, M. A. Moraes, R. O. Dror and
-D. E. Shaw, *Parallel Random Numbers: As Easy as 1, 2, 3* (SC '11). See
-:doc:`/references`.
+J. K. Salmon, M. A. Moraes, R. O. Dror and D. E. Shaw, *Parallel Random
+Numbers: As Easy as 1, 2, 3* (SC '11). See :doc:`/references`.

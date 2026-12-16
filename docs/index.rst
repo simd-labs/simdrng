@@ -1,58 +1,34 @@
 simdrng
 =======
 
-``simdrng`` is a library of C++17 random number generators that run scalar
-**and** SIMD-accelerated, with nanobind-powered Python bindings that drop
-straight into ``numpy`` and ``scipy``.
-
-It pairs best-in-class scalar generators (xoshiro256++, Philox, the ChaCha
-cipher core) with hand-tuned SIMD backends and picks the right implementation
-**at runtime** via `xsimd <https://github.com/xtensor-stack/xsimd>`_ dispatch —
-so one binary uses AVX-512 on a server and NEON on an ARM laptop, with no
-recompilation.
+``simdrng`` has C++17 random number generators with scalar and SIMD
+implementations, and Python bindings that return ``numpy.random.Generator``
+objects. The ``*SIMD`` types select the widest SIMD tier of the CPU at run time
+through `xsimd <https://github.com/xtensor-stack/xsimd>`_ dispatch, so one
+binary runs on all CPUs of an architecture.
 
 Project links
 -------------
 
 - Source: https://github.com/DiamonDinoia/simdrng
 - Benchmarks (CI-generated charts): https://github.com/DiamonDinoia/simdrng/tree/benchmark-results
-- Compiler Explorer snippets: https://github.com/DiamonDinoia/simdrng/tree/godbolt-links
-
-Core generator families
-------------------------
-
-- **Xoshiro256++** — all-purpose 64-bit generator (scalar, SIMD dispatch, ``-march=native``)
-- **SplitMix64** — seeding helper used to expand a 64-bit seed into engine state
-- **ChaCha 8 / 12 / 20** — counter-based cipher core (scalar, SIMD dispatch, native)
-- **Philox 2x32 / 4x32 / 2x64 / 4x64** — stateless counter-based, trivially parallel (scalar, SIMD dispatch, native)
+- Compiler Explorer links: https://github.com/DiamonDinoia/simdrng/tree/godbolt-links
 
 Choosing a generator
 --------------------
 
-Following Vigna's all-purpose-versus-special-purpose framing (extended to the
-counter-based families):
+- xoshiro256++ is the default: fast, passes all known statistical tests, not
+  cryptographically secure. See :doc:`guides/xoshiro`.
+- Philox gives counter-based streams: stream ``i`` starts at a known counter,
+  with no coordination between work items. See :doc:`guides/philox`.
+- ChaCha 8 / 12 / 20 is a cipher core. See :doc:`guides/chacha`.
+- SplitMix64 expands a 64-bit seed into the state of the other generators. See
+  :doc:`guides/splitmix`.
 
-- **Default to xoshiro256++** — the all-purpose 64-bit generator: large state,
-  passes all known tests, very fast, not cryptographically secure. See
-  :doc:`guides/xoshiro`.
-- **Need stateless, seekable, trivially-parallel streams?** Use **Philox** —
-  each work item derives its own sub-stream from ``(seed, counter)`` with no
-  coordination. See :doc:`guides/philox`.
-- **Need cryptographic-grade quality / a CSPRNG?** Use **ChaCha** (8 / 12 / 20).
-  See :doc:`guides/chacha`.
-- **Seeding** is always done with **SplitMix64** (Vigna's recommendation); it is
-  a seeding helper, not a stream generator. See :doc:`guides/splitmix`.
-
-The rationale behind this guidance is in :ref:`choosing-a-generator`.
+:ref:`choosing-a-generator` gives the reasons.
 
 Quick start
 -----------
-
-.. note::
-
-   Ready-to-run `Compiler Explorer links
-   <https://github.com/DiamonDinoia/simdrng/tree/godbolt-links>`_ let you try
-   simdrng without cloning anything.
 
 .. code-block:: cpp
 
@@ -62,28 +38,14 @@ Quick start
    std::uint64_t x = rng();           // next 64-bit value
    double u = rng.uniform();          // double in [0, 1)
 
-Every generator satisfies the standard ``UniformRandomBitGenerator``
-requirements, so it composes with ``std::uniform_int_distribution`` and friends;
-``uniform()`` is a faster path to a ``double`` in ``[0, 1)``.
+All generators meet ``UniformRandomBitGenerator``, so ``<random>``
+distributions accept them. ``uniform()`` is a faster way to get a ``double`` in
+``[0, 1)``.
 
-Parallel streams
-----------------
-
-Pass optional ``thread_id`` / ``cluster_id`` to carve out independent,
-non-overlapping streams per thread and per node (via xoshiro's ``jump()`` /
-``long_jump()``); Philox instead derives each work item's sub-stream from
-``(seed, counter)`` with no coordination. See the per-family **Guides** below.
-
-The `GPU streams <https://github.com/DiamonDinoia/simdrng/blob/main/readme.md#gpu-streams>`_
-readme section has the CUDA device code, the per-thread
-``stream(seed, index)`` factory, and the multi-node recipe.
-
-Next reads
-----------
-
-- New here? Start with :doc:`install`, then the :doc:`examples`.
-- Choosing a generator? See the per-family **Guides**.
-- Reproducibility, periods and the ``uniform()`` rationale: :doc:`references`.
+Start with :doc:`install` and the :doc:`examples`. The
+`GPU streams <https://github.com/DiamonDinoia/simdrng/blob/main/readme.md#gpu-streams>`_
+section of the readme has the CUDA code, the ``stream(seed, i)`` factories and
+the multi-node streams.
 
 .. toctree::
    :maxdepth: 2

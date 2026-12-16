@@ -1,7 +1,7 @@
 Examples
 ========
 
-Complete, runnable examples live under ``examples/`` in the repository.
+The ``examples/`` directory of the repository has these programs.
 
 C++ examples
 ------------
