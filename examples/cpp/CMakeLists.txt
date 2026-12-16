@@ -14,7 +14,6 @@ set(SIMDRNG_EXAMPLES
 foreach(example IN LISTS SIMDRNG_EXAMPLES)
     add_executable(${example} ${example}.cpp)
     target_link_libraries(${example} PRIVATE simdrng)
-    target_compile_features(${example} PRIVATE cxx_std_20)
     set_target_properties(${example} PROPERTIES FOLDER "examples")
     simdrng_enable_warnings(${example})
 

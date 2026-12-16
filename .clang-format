@@ -2,3 +2,5 @@ Language: Cpp
 BasedOnStyle: LLVM
 # line length 120
 ColumnLimit: 120
+# Format the branch-hint macros (macros.hpp) as the attributes they expand to.
+AttributeMacros: [SIMDRNG_LIKELY, SIMDRNG_UNLIKELY]

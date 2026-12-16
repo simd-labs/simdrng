@@ -7,7 +7,7 @@
 
 > **Note:** `simdrng` is pre-1.0 — the API may change before the first tagged release.
 
-C++20 random number generators that run scalar **and** SIMD-accelerated, with
+C++17 random number generators that run scalar **and** SIMD-accelerated, with
 nanobind-powered Python bindings that drop straight into NumPy and SciPy.
 
 - **Header-only** (plus one tiny dispatch TU for runtime SIMD selection); the
@@ -114,7 +114,7 @@ MWC64X32, Philox and ChaCha. The headers compile without
 `--expt-relaxed-constexpr`. `macros.hpp` marks all scalar members
 `__host__ __device__`. `macros.hpp` has `simdrng::array`, a
 host-and-device array type, and `simdrng_bit_cast`. In nvcc,
-`simdrng_bit_cast` uses the CCCL `std::bit_cast`.
+`simdrng_bit_cast` uses `__builtin_bit_cast`.
 
 ### CUDA test
 

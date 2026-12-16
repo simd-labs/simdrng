@@ -30,8 +30,6 @@ Vigna.
 #include "macros.hpp"
 #include "splitmix.hpp"
 
-#include <bit>
-
 namespace simdrng {
 
 namespace detail {

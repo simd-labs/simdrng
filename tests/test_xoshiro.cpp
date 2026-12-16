@@ -124,9 +124,12 @@ constexpr std::uint64_t kStreamSeed = 0x0102030405060708ULL;
 
 } // namespace
 
-// stream() must be usable in constant expressions.
-static_assert(simdrng::XoshiroScalar::stream(kStreamSeed, 0).getState() ==
-              simdrng::XoshiroScalar(kStreamSeed).getState());
+// stream() must be usable in constant expressions. std::array::operator== is constexpr
+// only from C++20, so compare the words.
+constexpr auto kStreamState = simdrng::XoshiroScalar::stream(kStreamSeed, 0).getState();
+constexpr auto kSeedState = simdrng::XoshiroScalar(kStreamSeed).getState();
+static_assert(kStreamState[0] == kSeedState[0] && kStreamState[1] == kSeedState[1] &&
+              kStreamState[2] == kSeedState[2] && kStreamState[3] == kSeedState[3]);
 static_assert(simdrng::XoshiroScalar::min() == std::numeric_limits<simdrng::XoshiroScalar::result_type>::min());
 static_assert(simdrng::XoshiroScalar::max() == std::numeric_limits<simdrng::XoshiroScalar::result_type>::max());
 

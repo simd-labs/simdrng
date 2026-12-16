@@ -41,7 +41,7 @@ Pre-1.0, the public API may change between minor versions.
   `tests/test_cuda.cu`, which requires device output to equal host output.
   `macros.hpp` has `simdrng::array`, a device-safe array type, and `simdrng::rotl`,
   a constexpr left-rotate function for unsigned types. In nvcc, `simdrng_bit_cast`
-  uses the CCCL `std::bit_cast`. The headers compile in device code without
+  uses `__builtin_bit_cast`. The headers compile in device code without
   `--expt-relaxed-constexpr`.
 
 ### Removed
@@ -58,6 +58,11 @@ Pre-1.0, the public API may change between minor versions.
 
 ### Changed
 
+- C++17 is enough: `simdrng::simdrng` requires `cxx_std_17`, not `cxx_std_20`.
+  The library sources still compile at the newest standard the compiler has;
+  a `CMAKE_CXX_STANDARD` set by the user now applies to them too. CUDA builds
+  use C++20 when nvcc has it, else C++17. `[[likely]]` and `[[unlikely]]` stay
+  in C++17 on GCC, clang and nvcc, which accept them there.
 - `XoshiroSIMD` and `XoshiroNative` run 8 lanes on every ISA. Lane i is the seed
   state jumped i times, and each step outputs lanes 0..7 in order. One seed now
   gives one stream on every CPU; before, the lane count was the SIMD width, so
@@ -77,8 +82,8 @@ Pre-1.0, the public API may change between minor versions.
   integer batches through `batch<double>*` and `batch<float>*` casts, which break
   strict aliasing. The build now fetches xsimd master 59d7384d, which transposes
   without pointer casts.
-- Builds with GCC 10. When the standard library has no `std::bit_cast`
-  (libstdc++ 10), `simdrng_bit_cast` repacks arrays of unsigned words byte by byte,
+- Builds with GCC 10. When the compiler has no `__builtin_bit_cast` (GCC 10),
+  `simdrng_bit_cast` repacks arrays of unsigned words byte by byte,
   so the constexpr stream factories stay constexpr, and uses `std::memcpy` for
   other types. The x86-64 dispatch tiers get the x86-64-v3 and x86-64-v4 feature
   sets as `-m` flags, because `-march=x86-64-v3` needs GCC 11.

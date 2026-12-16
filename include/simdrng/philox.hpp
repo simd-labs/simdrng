@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <bit>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
@@ -141,7 +140,7 @@ public:
    * @return The next 64-bit output.
    */
   SIMDRNG_HD SIMDRNG_ALWAYS_INLINE constexpr result_type operator()() noexcept {
-    if (m_result_index >= RESULTS_PER_BLOCK) [[unlikely]] {
+    if (m_result_index >= RESULTS_PER_BLOCK) SIMDRNG_UNLIKELY {
       m_result_cache = next_block();
       m_result_index = 0;
     }

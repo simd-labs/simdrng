@@ -1,7 +1,6 @@
 #pragma once
 
 #include <array>
-#include <bit>
 #include <cstdint>
 #include <limits>
 
@@ -58,8 +57,8 @@ public:
    * @param nonce Initial value of the nonce.
    */
   SIMDRNG_HD SIMDRNG_ALWAYS_INLINE constexpr explicit ChaCha(const std::array<matrix_word, KEY_WORDCOUNT> &key,
-                                                             const input_word counter,
-                                                             const input_word nonce) noexcept {
+                                                             const input_word counter, const input_word nonce) noexcept
+      : m_state{} {
     // First four words (i.e. top-row) are always the same constants
     // They spell out "expand 2-byte k" in ASCII (little-endian)
     m_state[0] = 0x61707865;
@@ -183,7 +182,7 @@ private:
   }
 
   SIMDRNG_HD constexpr SIMDRNG_ALWAYS_INLINE result_type next_result() noexcept {
-    if (m_result_index >= m_result_cache.size()) [[unlikely]] {
+    if (m_result_index >= m_result_cache.size()) SIMDRNG_UNLIKELY {
       m_result_cache = block_to_results(next_block());
       m_result_index = 0;
     }

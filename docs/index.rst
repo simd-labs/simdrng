@@ -1,7 +1,7 @@
 simdrng
 =======
 
-``simdrng`` is a library of C++20 random number generators that run scalar
+``simdrng`` is a library of C++17 random number generators that run scalar
 **and** SIMD-accelerated, with nanobind-powered Python bindings that drop
 straight into ``numpy`` and ``scipy``.
 

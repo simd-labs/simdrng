@@ -178,16 +178,17 @@ if(
     set(CMAKE_LINKER_TYPE LLD)
 endif()
 
-# List candidate standards in descending order.
+# The library sources use the newest standard the compiler supports; consumers
+# need C++17 (cxx_std_17 below). A CMAKE_CXX_STANDARD set by the user wins.
 # Use CMAKE_CXX_COMPILE_FEATURES (portable across MSVC/GCC/Clang) rather than
 # probing raw -std=c++XX flags, which MSVC doesn't accept.
-set(CXX_STANDARDS "26" "23" "20" "17")
-set(SUPPORTED_CXX_STANDARD "")
-
-foreach(std IN LISTS CXX_STANDARDS)
-    if("cxx_std_${std}" IN_LIST CMAKE_CXX_COMPILE_FEATURES)
+set(SUPPORTED_CXX_STANDARD "${CMAKE_CXX_STANDARD}")
+foreach(std IN ITEMS 26 23 20 17)
+    if(
+        NOT SUPPORTED_CXX_STANDARD
+        AND "cxx_std_${std}" IN_LIST CMAKE_CXX_COMPILE_FEATURES
+    )
         set(SUPPORTED_CXX_STANDARD ${std})
-        break()
     endif()
 endforeach()
 
@@ -195,16 +196,20 @@ if(NOT SUPPORTED_CXX_STANDARD)
     message(FATAL_ERROR "The compiler does not support C++17 or higher.")
 endif()
 
-# CUDA device support: CMAKE_CUDA_STANDARD is the repo's public interface
-# standard (cxx_std_20 below); nvcc caps at C++23, so the internal probe tier
-# cannot apply here. Default to the build host's GPU when the user does not
-# pin CMAKE_CUDA_ARCHITECTURES.
+# CUDA device support: C++20 when nvcc has it (CUDA 12), else C++17, unless the
+# user sets CMAKE_CUDA_STANDARD. Default to the build host's GPU when the user
+# does not pin CMAKE_CUDA_ARCHITECTURES.
 if(SIMDRNG_CUDA)
     if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
         set(CMAKE_CUDA_ARCHITECTURES native)
     endif()
     enable_language(CUDA)
-    set(CMAKE_CUDA_STANDARD 20)
+    if(NOT DEFINED CMAKE_CUDA_STANDARD)
+        set(CMAKE_CUDA_STANDARD 17)
+        if("cuda_std_20" IN_LIST CMAKE_CUDA_COMPILE_FEATURES)
+            set(CMAKE_CUDA_STANDARD 20)
+        endif()
+    endif()
     set(CMAKE_CUDA_STANDARD_REQUIRED ON)
 endif()
 
@@ -242,7 +247,7 @@ if(_ipo_fat_flag)
     target_compile_options(simdrng PRIVATE ${_ipo_fat_flag})
 endif()
 target_compile_features(simdrng PRIVATE cxx_std_${SUPPORTED_CXX_STANDARD})
-target_compile_features(simdrng INTERFACE cxx_std_20)
+target_compile_features(simdrng INTERFACE cxx_std_17)
 
 # Propagate the dispatch choice to consumers: it selects what simdrng::Xoshiro
 # aliases (XoshiroSIMD when ON, XoshiroNative/best_arch when OFF) and must match

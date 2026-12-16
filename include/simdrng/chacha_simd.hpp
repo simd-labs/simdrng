@@ -1,11 +1,10 @@
 #pragma once
 
 #include <array>
-#include <bit>
 #include <cstdint>
 #include <cstring>
 #include <limits>
-#include <memory>
+#include <new>
 #include <type_traits>
 
 #include <poet/poet.hpp>
@@ -38,13 +37,8 @@ template <class Arch, std::uint8_t R> struct ChaChaState {
   // Guard: SIMD_WIDTH may be 0 when an arch is instantiated in the byte storage
   // but not available at compile time. Operations are only invoked from dispatch
   // TUs compiled with the correct -march flags.
-  static_assert(SIMD_WIDTH == 0 || std::has_single_bit(static_cast<unsigned int>(SIMD_WIDTH)),
-                "ChaCha SIMD width must be a power of two");
-  static constexpr std::uint8_t SIMD_WIDTH_SHIFT =
-      SIMD_WIDTH > 0 ? static_cast<std::uint8_t>(std::countr_zero(static_cast<unsigned int>(SIMD_WIDTH))) : 0;
   static_assert(SIMD_WIDTH == 0 || MATRIX_WORDCOUNT % SIMD_WIDTH == 0,
                 "ChaCha state must divide evenly into SIMD segments");
-  static constexpr std::uint8_t SIMD_WIDTH_MASK = SIMD_WIDTH > 0 ? static_cast<std::uint8_t>(SIMD_WIDTH - 1) : 0;
   static constexpr std::uint8_t BLOCK_SEGMENTCOUNT = SIMD_WIDTH > 0
                                                          ? static_cast<std::uint8_t>(MATRIX_WORDCOUNT / SIMD_WIDTH)
                                                          : 0;
@@ -100,13 +94,13 @@ template <class Arch, std::uint8_t R> struct ChaChaState {
   }
 
   SIMDRNG_ALWAYS_INLINE matrix_type next_block() noexcept {
-    if (m_cache_index >= CACHE_BLOCKCOUNT) [[unlikely]] {
+    if (m_cache_index >= CACHE_BLOCKCOUNT) SIMDRNG_UNLIKELY {
       gen_next_blocks_in_cache();
       m_cache_index = 0;
     }
 
-    const auto cache_batch = m_cache_index >> SIMD_WIDTH_SHIFT;
-    const auto lane = m_cache_index & SIMD_WIDTH_MASK;
+    const auto cache_batch = m_cache_index / SIMD_WIDTH;
+    const auto lane = m_cache_index % SIMD_WIDTH;
     ++m_cache_index;
     return simdrng_bit_cast<matrix_type>(m_cache[cache_batch][lane]);
   }
@@ -119,7 +113,7 @@ private:
   }();
 
   SIMDRNG_ALWAYS_INLINE static simd_type make_higher_counter_inc(matrix_word overflow_index) noexcept {
-    if (overflow_index >= SIMD_WIDTH) [[likely]] {
+    if (overflow_index >= SIMD_WIDTH) SIMDRNG_LIKELY {
       return simd_type::broadcast(0);
     }
 
@@ -244,7 +238,7 @@ ChaChaSIMDInitResult ChaChaSIMDInitFunctor<R>::operator()(Arch /*arch*/) const n
   using State = ChaChaState<Arch, R>;
   static_assert(sizeof(State) <= 2176, "ChaChaState exceeds StateStorage capacity");
   static_assert(alignof(State) <= 64, "ChaChaState exceeds StateStorage alignment");
-  std::construct_at(static_cast<State *>(state_storage), key, counter, nonce);
+  new (state_storage) State(key, counter, nonce);
   return {
       +[](void *SIMDRNG_RESTRICT s) noexcept -> ChaChaSIMDInitResult::matrix_type {
         return static_cast<State *>(s)->next_block();
@@ -353,7 +347,7 @@ public:
   }
 
   SIMDRNG_ALWAYS_INLINE constexpr result_type operator()() noexcept {
-    if (m_result_index >= m_result_cache.size()) [[unlikely]] {
+    if (m_result_index >= m_result_cache.size()) SIMDRNG_UNLIKELY {
       m_result_cache = block_to_results(m_next_block(m_state.data));
       m_result_index = 0;
     }
@@ -486,7 +480,7 @@ public:
       : m_state(key, counter, nonce) {}
 
   SIMDRNG_ALWAYS_INLINE constexpr result_type operator()() noexcept {
-    if (m_result_index >= m_result_cache.size()) [[unlikely]] {
+    if (m_result_index >= m_result_cache.size()) SIMDRNG_UNLIKELY {
       m_result_cache = ChaChaSIMD<R>::block_to_results(m_state.next_block());
       m_result_index = 0;
     }

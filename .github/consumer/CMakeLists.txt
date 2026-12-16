@@ -7,4 +7,4 @@ find_package(simdrng CONFIG REQUIRED)
 
 add_executable(consume consume.cpp)
 target_link_libraries(consume PRIVATE simdrng::simdrng)
-target_compile_features(consume PRIVATE cxx_std_20)
+target_compile_features(consume PRIVATE cxx_std_17)

@@ -1,11 +1,10 @@
 #pragma once
 
 #include <array>
-#include <bit>
 #include <cstdint>
 #include <cstring>
 #include <limits>
-#include <memory>
+#include <new>
 #include <type_traits>
 
 #include <poet/poet.hpp>
@@ -30,8 +29,6 @@ template <class Arch, std::uint8_t N, std::uint8_t W, std::uint8_t R> struct Phi
 
   using simd_type = xsimd::batch<word_type, Arch>;
   static constexpr std::uint8_t SIMD_WIDTH = std::uint8_t{simd_type::size};
-  static_assert(SIMD_WIDTH == 0 || std::has_single_bit(static_cast<unsigned int>(SIMD_WIDTH)),
-                "Philox SIMD width must be a power of two");
 
   static constexpr std::uint16_t CACHE_SIZE = 256;
   static constexpr std::uint16_t BLOCKS_PER_CACHE = CACHE_SIZE / RESULTS_PER_BLOCK;
@@ -314,7 +311,7 @@ PhiloxSIMDInitResult<N, W> PhiloxSIMDInitFunctor<N, W, R>::operator()(Arch /*arc
   using InitResult = PhiloxSIMDInitResult<N, W>;
   static_assert(sizeof(State) <= 256, "PhiloxState exceeds StateStorage capacity");
   static_assert(alignof(State) <= 64, "PhiloxState exceeds StateStorage alignment");
-  std::construct_at(static_cast<State *>(state_storage), key, counter);
+  new (state_storage) State(key, counter);
   return {
       +[](void *SIMDRNG_RESTRICT s,
           std::array<typename InitResult::result_type, InitResult::CACHE_SIZE> &SIMDRNG_RESTRICT cache) noexcept {
@@ -394,7 +391,7 @@ public:
   }
 
   SIMDRNG_ALWAYS_INLINE result_type operator()() noexcept {
-    if (m_index == 0) [[unlikely]] {
+    if (m_index == 0) SIMDRNG_UNLIKELY {
       m_populate_cache(m_state.data, m_cache);
     }
     return m_cache[m_index++];
@@ -504,7 +501,7 @@ public:
   PhiloxNative(const key_type &key, const counter_type &counter) noexcept : m_state(key, counter) {}
 
   SIMDRNG_ALWAYS_INLINE result_type operator()() noexcept {
-    if (m_index == 0) [[unlikely]] {
+    if (m_index == 0) SIMDRNG_UNLIKELY {
       m_state.populate_cache(m_cache);
     }
     return m_cache[m_index++];

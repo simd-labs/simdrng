@@ -26,7 +26,7 @@ Vigna.
 #include <cstdint>
 #include <cstring>
 #include <limits>
-#include <memory>
+#include <new>
 
 #include <poet/poet.hpp>
 
@@ -254,7 +254,7 @@ template <class Arch> XoshiroSIMDInitResult XoshiroSIMDInitFunctor::operator()(A
   using State = XoshiroState<Arch>;
   static_assert(sizeof(State) <= 256, "XoshiroState exceeds StateStorage capacity");
   static_assert(alignof(State) <= 64, "XoshiroState exceeds StateStorage alignment");
-  auto *state = std::construct_at(static_cast<State *>(state_storage));
+  auto *state = new (state_storage) State();
   state->seed(seed, thread_id, cluster_id);
   return {
       +[](void *SIMDRNG_RESTRICT s, std::array<std::uint64_t, 256> &SIMDRNG_RESTRICT cache) noexcept {
@@ -321,7 +321,7 @@ public:
   }
 
   SIMDRNG_ALWAYS_INLINE result_type operator()() noexcept {
-    if (m_index == 0) [[unlikely]] {
+    if (m_index == 0) SIMDRNG_UNLIKELY {
       m_state.populate_cache(m_cache);
     }
     return m_cache[m_index++];
@@ -410,7 +410,7 @@ public:
   SIMDRNG_LOCAL explicit XoshiroSIMD(result_type seed, result_type thread_id = 0, result_type cluster_id = 0) noexcept;
 
   SIMDRNG_ALWAYS_INLINE result_type operator()() noexcept {
-    if (m_index == 0) [[unlikely]] {
+    if (m_index == 0) SIMDRNG_UNLIKELY {
       m_populate_cache(m_state.data, m_cache);
     }
     return m_cache[m_index++];

@@ -782,44 +782,35 @@ TEMPLATE_TEST_CASE("ChaChaNative R=8/12/20 getState (prev path)", "[chacha][nati
 // ChaCha scalar block() partial-cache branch
 // ---------------------------------------------------------------------------
 
-TEST_CASE("ChaCha scalar block() uses cached result then advances", "[chacha][scalar]") {
-  using ChaCha20 = simdrng::ChaCha<20>;
-  using ChaCha8 = simdrng::ChaCha<8>;
-  using ChaCha12 = simdrng::ChaCha<12>;
-
-  auto run_partial_cache_test = []<typename ChaChaT>(unsigned int seed_val) {
-    std::mt19937 rng32(seed_val);
-    std::mt19937_64 rng64(seed_val);
-    std::array<typename ChaChaT::matrix_word, 8> key;
-    for (auto &w : key) {
-      w = rng32();
-    }
-    typename ChaChaT::input_word counter = rng64(), nonce = rng64();
-
-    ChaChaT rng(key, counter, nonce);
-
-    // Draw one result so m_result_index == 1 (partial cache)
-    rng();
-
-    // block() with partial cache: should return cached block, flush cache
-    const auto cached_block = rng.block();
-    // The block is exactly the first full block from the initial state.
-    // Verify by constructing a fresh instance and calling block() directly.
-    ChaChaT ref(key, counter, nonce);
-    const auto ref_block = ref.block();
-    REQUIRE(cached_block == ref_block);
-
-    // After block() the result cache is exhausted; next block() calls next_block().
-    const auto next_block = rng.block();
-    const auto ref_next_block = ref.block();
-    REQUIRE(next_block == ref_next_block);
-  };
-
+TEMPLATE_TEST_CASE("ChaCha scalar block() uses cached result then advances", "[chacha][scalar]", simdrng::ChaCha<20>,
+                   simdrng::ChaCha<8>, simdrng::ChaCha<12>) {
   const auto seed = random_seed();
   INFO("SEED: " << seed);
-  run_partial_cache_test.template operator()<ChaCha20>(seed);
-  run_partial_cache_test.template operator()<ChaCha8>(seed);
-  run_partial_cache_test.template operator()<ChaCha12>(seed);
+  std::mt19937 rng32(seed);
+  std::mt19937_64 rng64(seed);
+  std::array<typename TestType::matrix_word, 8> key;
+  for (auto &w : key) {
+    w = rng32();
+  }
+  typename TestType::input_word counter = rng64(), nonce = rng64();
+
+  TestType rng(key, counter, nonce);
+
+  // Draw one result so m_result_index == 1 (partial cache)
+  rng();
+
+  // block() with partial cache: should return cached block, flush cache
+  const auto cached_block = rng.block();
+  // The block is exactly the first full block from the initial state.
+  // Verify by constructing a fresh instance and calling block() directly.
+  TestType ref(key, counter, nonce);
+  const auto ref_block = ref.block();
+  REQUIRE(cached_block == ref_block);
+
+  // After block() the result cache is exhausted; next block() calls next_block().
+  const auto next_block = rng.block();
+  const auto ref_next_block = ref.block();
+  REQUIRE(next_block == ref_next_block);
 }
 
 TEST_CASE("ChaCha scalar getState (prev=true decrement path)", "[chacha][scalar]") {

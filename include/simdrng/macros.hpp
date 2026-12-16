@@ -11,7 +11,8 @@
 // Lambda call-operators can't take the `inline` keyword, so force-inlining a
 // lambda body (e.g. a poet::static_for callable) needs the bare attribute. GCC
 // otherwise outlines and clones heavy generic-lambda bodies per instantiation.
-#if defined(_MSC_VER)
+// MSVC /std:c++17 rejects the lambda attribute in templates (C2416); /std:c++20 takes it.
+#if defined(_MSC_VER) && _MSVC_LANG >= 202002L
 #define SIMDRNG_ALWAYS_INLINE_LAMBDA [[msvc::forceinline]]
 #elif defined(__GNUC__) || defined(__clang__)
 #define SIMDRNG_ALWAYS_INLINE_LAMBDA __attribute__((always_inline))
@@ -51,15 +52,41 @@
 
 // Device-safe spellings for std:: constexpr pieces. Under nvcc a constexpr
 // __host__ function called from device code compiles to a silent trap, so the
-// device paths must use the CCCL equivalents (shipped with the CUDA toolkit).
+// device paths use builtins (simdrng_bit_cast) and simdrng::array.
 #include <array>
-#include <bit>
 #include <cstddef>
 #include <cstring>
 #include <type_traits>
-#if defined(__CUDACC__) && defined(__CUDACC_VER_MAJOR__)
-#include <cuda/std/bit>
+
+// [[likely]] / [[unlikely]] are C++20. GCC and nvcc also take them in C++17; clang does
+// with a -Wc++20-attribute-extensions warning, silenced here. Other C++17 compilers get no hint.
+#if __cplusplus >= 202002L || (defined(_MSVC_LANG) && _MSVC_LANG >= 202002L) ||                                        \
+    (defined(__GNUC__) && !defined(__clang__))
+#define SIMDRNG_LIKELY [[likely]]
+#define SIMDRNG_UNLIKELY [[unlikely]]
+#elif defined(__clang__)
+#define SIMDRNG_LIKELY                                                                                                 \
+  _Pragma("clang diagnostic push") _Pragma("clang diagnostic ignored \"-Wc++20-attribute-extensions\"")                \
+      [[likely]] _Pragma("clang diagnostic pop")
+#define SIMDRNG_UNLIKELY                                                                                               \
+  _Pragma("clang diagnostic push") _Pragma("clang diagnostic ignored \"-Wc++20-attribute-extensions\"")                \
+      [[unlikely]] _Pragma("clang diagnostic pop")
+#else
+#define SIMDRNG_LIKELY
+#define SIMDRNG_UNLIKELY
 #endif
+
+// __builtin_bit_cast in any language mode and in device code: GCC >= 11, clang, nvcc, hipcc,
+// and MSVC >= 19.28 (VS 2019 16.8, which has no __has_builtin). libstdc++ and libc++ std::bit_cast wrap it.
+#ifdef __has_builtin
+#if __has_builtin(__builtin_bit_cast)
+#define SIMDRNG_BUILTIN_BIT_CAST
+#endif
+#endif
+#if defined(_MSC_VER) && _MSC_VER >= 1928 && !defined(__clang__)
+#define SIMDRNG_BUILTIN_BIT_CAST
+#endif
+
 // True for an array type (std::array, simdrng::array) of unsigned integers.
 template <class A, class = void> struct simdrng_uint_array : std::false_type {};
 template <class A>
@@ -67,17 +94,15 @@ struct simdrng_uint_array<A, std::void_t<typename A::value_type>> : std::is_unsi
 
 // A function template, not a macro: template arguments carry commas.
 template <class To, class From> SIMDRNG_HD constexpr To simdrng_bit_cast(const From &v) noexcept {
-#if defined(__CUDACC__) && defined(__CUDACC_VER_MAJOR__)
-  return ::cuda::std::bit_cast<To>(v);
-#elif defined(__cpp_lib_bit_cast)
-  return ::std::bit_cast<To>(v);
+#if defined(SIMDRNG_BUILTIN_BIT_CAST)
+  return __builtin_bit_cast(To, v);
 #else
-  // shortcut: libstdc++ 10 has no std::bit_cast; drop this branch when GCC 10
+  // shortcut: GCC 10 has no __builtin_bit_cast; drop this branch when GCC 10
   // support ends. memcpy is not a constant expression, so arrays of unsigned
   // words (the constexpr stream factories) repack byte by byte, little-endian.
   static_assert(sizeof(To) == sizeof(From) && std::is_trivially_copyable_v<To> && std::is_trivially_copyable_v<From>);
   if constexpr (simdrng_uint_array<To>::value && simdrng_uint_array<From>::value) {
-    static_assert(std::endian::native == std::endian::little, "the GCC 10 bit_cast fallback is little-endian only");
+    static_assert(__BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__, "the GCC 10 bit_cast fallback is little-endian only");
     using T = typename To::value_type;
     using F = typename From::value_type;
     To to{};

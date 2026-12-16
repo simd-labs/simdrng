@@ -203,6 +203,42 @@ jobs:
         run: ctest --preset ci
 
   # ---------------------------------------------------------------------------
+  # C++ standard: build and test at C++17 (the minimum) and C++20 (the
+  # __cplusplus >= 202002L paths), whatever the compiler's default is.
+  # apple-clang and MSVC get C++17 only: `other` builds them at the newest standard.
+  # ---------------------------------------------------------------------------
+  cxx-std:
+    name: C++${{ matrix.std }} / ${{ matrix.compiler }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45 # the MSVC build, as in `other`
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04]
+        compiler: [gcc-14, clang-23]
+        std: [17, 20]
+        include:
+          - { os: macos-26, compiler: apple-clang, std: 17 }
+          - { os: windows-2022, compiler: msvc, std: 17 }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up build
+        uses: ./.github/actions/setup-build
+        with:
+          compiler: ${{ matrix.compiler }}
+          cache-key-prefix: cpm-cxx-std-${{ matrix.os }}
+          libpfm4: ${{ startsWith(matrix.os, 'ubuntu') }}
+      - name: Configure
+        run: >
+          cmake --preset ci
+          -DCMAKE_CXX_STANDARD=${{ matrix.std }}
+          -DCMAKE_CXX_STANDARD_REQUIRED=ON
+      - name: Build
+        run: cmake --build --preset ci
+      - name: Test
+        run: ctest --preset ci
+
+  # ---------------------------------------------------------------------------
   # Sanitizers (ASan + UBSan): Debug build via the `sanitizers` preset.
   # ---------------------------------------------------------------------------
   sanitizers:
