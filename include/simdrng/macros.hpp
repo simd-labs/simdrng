@@ -1,8 +1,16 @@
 #pragma once
 
+// GCC and clang force inlining only in optimized code, as MSVC does (/Ob0, the /Od
+// default, ignores __forceinline). At -O0 it only makes huge functions: GCC ASan
+// use-after-scope then takes more than 20 minutes for one Philox dispatch TU.
+// nvcc device passes keep it: ptxas optimizes them at any host -O level.
+#if (defined(__GNUC__) || defined(__clang__)) && (defined(__OPTIMIZE__) || defined(__CUDA_ARCH__))
+#define SIMDRNG_GNU_FORCE_INLINE
+#endif
+
 #if defined(_MSC_VER)
 #define SIMDRNG_ALWAYS_INLINE __forceinline
-#elif defined(__GNUC__) || defined(__clang__)
+#elif defined(SIMDRNG_GNU_FORCE_INLINE)
 #define SIMDRNG_ALWAYS_INLINE inline __attribute__((always_inline))
 #else
 #define SIMDRNG_ALWAYS_INLINE inline
@@ -14,13 +22,13 @@
 // MSVC /std:c++17 rejects the lambda attribute in templates (C2416); /std:c++20 takes it.
 #if defined(_MSC_VER) && _MSVC_LANG >= 202002L
 #define SIMDRNG_ALWAYS_INLINE_LAMBDA [[msvc::forceinline]]
-#elif defined(__GNUC__) || defined(__clang__)
+#elif defined(SIMDRNG_GNU_FORCE_INLINE)
 #define SIMDRNG_ALWAYS_INLINE_LAMBDA __attribute__((always_inline))
 #else
 #define SIMDRNG_ALWAYS_INLINE_LAMBDA
 #endif
 
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(SIMDRNG_GNU_FORCE_INLINE)
 #define SIMDRNG_FLATTEN __attribute__((flatten))
 #else
 #define SIMDRNG_FLATTEN

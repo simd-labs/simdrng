@@ -95,6 +95,10 @@ Pre-1.0, the public API may change between minor versions.
   `constexpr` round-constant arrays with a runtime loop variable, which device
   code must not do because it takes the host object's address; the constants
   are now copied to `constexpr` locals first.
+- GCC builds at `-O0` with AddressSanitizer took more than 20 minutes for one
+  Philox dispatch TU; now the whole sanitizer build takes 32 s (6 jobs). GCC and clang
+  force inlining (`SIMDRNG_ALWAYS_INLINE`, `SIMDRNG_FLATTEN`) only in optimized
+  builds (`__OPTIMIZE__`) and in nvcc device code, as MSVC does at `/Od`.
 
 ## [0.0.1]
 
