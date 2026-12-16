@@ -39,9 +39,8 @@ template <class Arch, std::uint8_t R> struct ChaChaState {
   // TUs compiled with the correct -march flags.
   static_assert(SIMD_WIDTH == 0 || MATRIX_WORDCOUNT % SIMD_WIDTH == 0,
                 "ChaCha state must divide evenly into SIMD segments");
-  static constexpr std::uint8_t BLOCK_SEGMENTCOUNT = SIMD_WIDTH > 0
-                                                         ? static_cast<std::uint8_t>(MATRIX_WORDCOUNT / SIMD_WIDTH)
-                                                         : 0;
+  static constexpr std::uint8_t BLOCK_SEGMENTCOUNT =
+      SIMD_WIDTH > 0 ? static_cast<std::uint8_t>(MATRIX_WORDCOUNT / SIMD_WIDTH) : 0;
   // Use 2 batches for 512-bit+ SIMD (fewer but wider blocks per batch).
   static constexpr std::uint8_t CACHE_BATCHCOUNT = (simd_type::size >= 16) ? std::uint8_t{2} : std::uint8_t{1};
   static constexpr auto CACHE_BLOCKCOUNT = std::uint8_t{CACHE_BATCHCOUNT * SIMD_WIDTH};

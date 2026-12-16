@@ -134,8 +134,7 @@ using kernel_fn = void (*)(std::uint64_t, std::uint64_t *, double *);
 void check_equal(kernel_fn kernel, seq_fn seq, std::uint64_t seed) {
   std::uint64_t *dev_out = nullptr;
   double *dev_unif = nullptr;
-  REQUIRE(cudaMalloc(&dev_out, static_cast<std::size_t>(kThreads) * kOut * sizeof(std::uint64_t)) ==
-          cudaSuccess);
+  REQUIRE(cudaMalloc(&dev_out, static_cast<std::size_t>(kThreads) * kOut * sizeof(std::uint64_t)) == cudaSuccess);
   REQUIRE(cudaMalloc(&dev_unif, static_cast<std::size_t>(kThreads) * sizeof(double)) == cudaSuccess);
 
   kernel<<<1, kThreads>>>(seed, dev_out, dev_unif);
@@ -299,8 +298,7 @@ TEST_CASE("rotl device output equals host", "[cuda]") {
   REQUIRE(cudaGetLastError() == cudaSuccess);
   REQUIRE(cudaDeviceSynchronize() == cudaSuccess);
   std::vector<std::uint64_t> host(static_cast<std::size_t>(kRotlThreads) * 8);
-  REQUIRE(cudaMemcpy(host.data(), dev_out, host.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost) ==
-          cudaSuccess);
+  REQUIRE(cudaMemcpy(host.data(), dev_out, host.size() * sizeof(std::uint64_t), cudaMemcpyDeviceToHost) == cudaSuccess);
   cudaFree(dev_out);
   int bad = 0;
   const int ks32[] = {0, 1, 31, 10};

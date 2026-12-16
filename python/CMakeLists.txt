@@ -31,7 +31,7 @@ find_package(
     OPTIONAL_COMPONENTS Development.SABIModule
 )
 
-set(NANOBIND_VERSION 2.13.0)
+set(NANOBIND_VERSION 3.1.0)
 
 cpmaddpackage(
     NAME nanobind

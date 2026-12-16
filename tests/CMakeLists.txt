@@ -1,7 +1,7 @@
 cpmaddpackage(
         NAME Catch2
         GITHUB_REPOSITORY catchorg/Catch2
-        VERSION 3.15.2
+        VERSION 3.16.1
         GIT_SHALLOW YES
         GIT_PROGRESS YES
         EXCLUDE_FROM_ALL YES
@@ -37,7 +37,7 @@ endif()
 cpmaddpackage(
         NAME benchmark
         GITHUB_REPOSITORY google/benchmark
-        VERSION 1.9.5
+        VERSION 1.10.0
         GIT_SHALLOW YES
         GIT_PROGRESS YES
         EXCLUDE_FROM_ALL YES

@@ -47,7 +47,7 @@ jobs:
           restore-keys: cpm-julia-${{ matrix.name }}-
 
       - name: Setup C++ toolchain
-        uses: aminya/setup-cpp@v1.10.1
+        uses: aminya/setup-cpp@v1.11.0
         with:
           compiler: ${{ matrix.compiler }}
           cmake: true

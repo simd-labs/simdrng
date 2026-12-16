@@ -71,8 +71,10 @@ Pre-1.0, the public API may change between minor versions.
   versions. The flat state (`get_flat_state`, Python `state["s"]`) is 32 words
   on every ISA.
 - poet is now integrated via `add_subdirectory` (its `add_subdirectory` bug is
-  fixed upstream); xsimd is pinned to `xtensor-stack/xsimd` master 59d7384d
-  (de-forked).
+  fixed upstream) and pinned to release `v0.0.3`; xsimd is pinned to
+  `xtensor-stack/xsimd` master 59d7384d (de-forked).
+- The Python extension builds with nanobind 3.1.0 (was 2.13.0). The tests use
+  Catch2 3.16.1 and Google Benchmark 1.10.0; CPM.cmake is 0.43.2.
 - `XoshiroScalar::getState()`, `Philox::getKey()`, `Philox::getCounterForSerde()`, and `Philox::result_cache()` return a copy of the `std::array`, not a `const` reference. Code that keeps the reference or takes its address must store the value.
 
 ### Fixed

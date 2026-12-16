@@ -19,13 +19,13 @@ include_guard(GLOBAL)
 # -------------------------
 include(FetchContent)
 
-set(CPM_DOWNLOAD_VERSION 0.43.1)
+set(CPM_DOWNLOAD_VERSION 0.43.2)
 FetchContent_Declare(
     CPM
     URL
         https://github.com/cpm-cmake/CPM.cmake/releases/download/v${CPM_DOWNLOAD_VERSION}/CPM.cmake
     URL_HASH
-        SHA256=1c40fc102ce9625d7de7eb14f541cab30cc3138dca627f0b0ec40293ce6c2934
+        SHA256=49a3bef91ceb65bb66d57255e12d1ffd22abc2f6408fa9fe4534c544a2f232aa
     DOWNLOAD_NO_EXTRACT TRUE
 )
 FetchContent_GetProperties(CPM)

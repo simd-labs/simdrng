@@ -113,10 +113,11 @@ include(cmake/dev_helpers.cmake)
 # Dependencies.
 #   xsimd : SIMD backend.
 #   poet  : compile-time helpers used by the SIMD headers and Python bindings.
-# Pinned by SHA for reproducibility.
+# Pinned for reproducibility: xsimd by SHA (no release has the transpose fix
+# yet), poet by release tag.
 # ---------------------------------------------------------------------------
 set(XSIMD_DOWNLOAD_VERSION 59d7384deab9c64341c4a3442e07f8574b71984e) # xtensor-stack/xsimd master (transpose without pointer casts)
-set(POET_DOWNLOAD_VERSION d5a86a2de13cbe2283bb6c51e4dc2f5170196278) # DiamonDinoia/poet main (GenerateVersion add_subdirectory fix)
+set(POET_DOWNLOAD_VERSION v0.0.3)
 
 # SYSTEM YES marks the fetched headers as system includes (-isystem) so their
 # warnings (e.g. xsimd's -Wpedantic __int128) don't surface in our build.

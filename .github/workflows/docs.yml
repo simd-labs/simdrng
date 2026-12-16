@@ -35,7 +35,7 @@ jobs:
       # upstream binary (matches the version used for local validation) so the
       # C++ API parses cleanly and `-W` stays strict.
       - name: Install Doxygen
-        uses: ssciwr/doxygen-install@v2.0.3
+        uses: ssciwr/doxygen-install@v2.0.4
         with:
           version: "1.15.0"
 
