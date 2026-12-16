@@ -66,8 +66,8 @@ Pre-1.0, the public API may change between minor versions.
   versions. The flat state (`get_flat_state`, Python `state["s"]`) is 32 words
   on every ISA.
 - poet is now integrated via `add_subdirectory` (its `add_subdirectory` bug is
-  fixed upstream); xsimd is pinned to release `14.3.0` (de-forked to
-  `xtensor-stack/xsimd`).
+  fixed upstream); xsimd is pinned to `xtensor-stack/xsimd` master 59d7384d
+  (de-forked).
 - `XoshiroScalar::getState()`, `Philox::getKey()`, `Philox::getCounterForSerde()`, and `Philox::result_cache()` return a copy of the `std::array`, not a `const` reference. Code that keeps the reference or takes its address must store the value.
 
 ### Fixed
@@ -75,8 +75,8 @@ Pre-1.0, the public API may change between minor versions.
 - Philox4x64 SIMD output was wrong with GCC 11 at `-O3` on AVX2, where the output
   block goes through a 4x4 transpose (`testPhiloxSIMD` failed). xsimd transposes
   integer batches through `batch<double>*` and `batch<float>*` casts, which break
-  strict aliasing. `PhiloxSIMD` and `ChaChaSIMD` now transpose real floating-point
-  batches and convert with `xsimd::bitwise_cast`.
+  strict aliasing. The build now fetches xsimd master 59d7384d, which transposes
+  without pointer casts.
 - Builds with GCC 10. When the standard library has no `std::bit_cast`
   (libstdc++ 10), `simdrng_bit_cast` repacks arrays of unsigned words byte by byte,
   so the constexpr stream factories stay constexpr, and uses `std::memcpy` for
