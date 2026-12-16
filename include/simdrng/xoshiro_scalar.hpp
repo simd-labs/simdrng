@@ -311,21 +311,11 @@ private:
   }
 
   /**
-   * @brief Rotates the bits of a 64-bit integer to the left.
-   * @param x The integer to rotate.
-   * @param k The number of bits to rotate.
-   * @return The rotated integer.
-   */
-  SIMDRNG_HD static constexpr SIMDRNG_ALWAYS_INLINE auto rotl(const result_type x, const int k) noexcept {
-    return simdrng::rotl(x, k);
-  }
-
-  /**
    * @brief Generates the next state of the generator.
    * @return The next state.
    */
   SIMDRNG_HD SIMDRNG_ALWAYS_INLINE constexpr result_type next() noexcept {
-    const auto result = rotl(m_state[0] + m_state[3], 23) + m_state[0];
+    const auto result = simdrng::rotl(m_state[0] + m_state[3], 23) + m_state[0];
     const auto t_shift = m_state[1] << 17;
 
     m_state[2] ^= m_state[0];
@@ -334,7 +324,7 @@ private:
     m_state[0] ^= m_state[3];
 
     m_state[2] ^= t_shift;
-    m_state[3] = rotl(m_state[3], 45);
+    m_state[3] = simdrng::rotl(m_state[3], 45);
 
     return result;
   }

@@ -146,25 +146,21 @@ private:
   cache_type m_result_cache{};
   std::uint8_t m_result_index = static_cast<std::uint8_t>(m_result_cache.size());
 
-  SIMDRNG_HD static constexpr SIMDRNG_ALWAYS_INLINE auto rotl(const matrix_word x, const int k) noexcept {
-    return simdrng::rotl(x, k);
-  }
-
   SIMDRNG_HD static constexpr SIMDRNG_ALWAYS_INLINE void quarter_round(state_type &m, const unsigned int a,
                                                                        const unsigned int b, const unsigned int c,
                                                                        const unsigned int d) noexcept {
     m[a] += m[b];
     m[d] ^= m[a];
-    m[d] = rotl(m[d], 16);
+    m[d] = simdrng::rotl(m[d], 16);
     m[c] += m[d];
     m[b] ^= m[c];
-    m[b] = rotl(m[b], 12);
+    m[b] = simdrng::rotl(m[b], 12);
     m[a] += m[b];
     m[d] ^= m[a];
-    m[d] = rotl(m[d], 8);
+    m[d] = simdrng::rotl(m[d], 8);
     m[c] += m[d];
     m[b] ^= m[c];
-    m[b] = rotl(m[b], 7);
+    m[b] = simdrng::rotl(m[b], 7);
   }
 
   SIMDRNG_HD constexpr SIMDRNG_ALWAYS_INLINE void inc_counter() noexcept {

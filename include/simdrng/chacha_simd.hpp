@@ -42,16 +42,8 @@ template <class Arch, std::uint8_t R> struct ChaChaState {
   static constexpr std::uint8_t BLOCK_SEGMENTCOUNT = SIMD_WIDTH > 0
                                                          ? static_cast<std::uint8_t>(MATRIX_WORDCOUNT / SIMD_WIDTH)
                                                          : 0;
-  static constexpr std::uint8_t cache_batchcount() noexcept {
-    // Use 2 batches for 512-bit+ SIMD (fewer but wider blocks per batch).
-    if constexpr (simd_type::size >= 16) {
-      return 2;
-    } else {
-      return 1;
-    }
-  }
-
-  static constexpr auto CACHE_BATCHCOUNT = cache_batchcount();
+  // Use 2 batches for 512-bit+ SIMD (fewer but wider blocks per batch).
+  static constexpr std::uint8_t CACHE_BATCHCOUNT = (simd_type::size >= 16) ? std::uint8_t{2} : std::uint8_t{1};
   static constexpr auto CACHE_BLOCKCOUNT = std::uint8_t{CACHE_BATCHCOUNT * SIMD_WIDTH};
   using cache_block_type = std::array<simd_type, BLOCK_SEGMENTCOUNT>;
   using cache_batch_type = std::array<cache_block_type, SIMD_WIDTH>;
