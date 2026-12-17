@@ -1,10 +1,10 @@
 {
   "context": {
-    "date": "2026-12-17T09:05:35+00:00",
-    "host_name": "runnervmdxvd2",
+    "date": "2026-12-17T22:20:43+00:00",
+    "host_name": "ip-10-0-133-148",
     "executable": "./build/bench/tests/benchmarks",
     "num_cpus": 4,
-    "mhz_per_cpu": 4338,
+    "mhz_per_cpu": 3844,
     "cpu_scaling_enabled": false,
     "aslr_enabled": false,
     "caches": [
@@ -17,23 +17,23 @@
       {
         "type": "Instruction",
         "level": 1,
-        "size": 32768,
+        "size": 65536,
         "num_sharing": 2
       },
       {
         "type": "Unified",
         "level": 2,
-        "size": 1048576,
+        "size": 2097152,
         "num_sharing": 2
       },
       {
         "type": "Unified",
         "level": 3,
-        "size": 33554432,
+        "size": 503316480,
         "num_sharing": 4
       }
     ],
-    "load_avg": [1.99121,0.59668,0.259766],
+    "load_avg": [1.21094,0.387695,0.139648],
     "library_version": "v1.10.0",
     "library_build_type": "release",
     "json_schema_version": 1
@@ -48,9 +48,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 852454808,
-      "real_time": 7.8972546894227147e-01,
-      "cpu_time": 7.8969615829769613e-01,
+      "iterations": 303370314,
+      "real_time": 2.3074654990799552e+00,
+      "cpu_time": 2.3074183158211059e+00,
       "time_unit": "ns"
     },
     {
@@ -62,9 +62,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 1191327808,
-      "real_time": 5.9069102918123229e-01,
-      "cpu_time": 5.9066497170189436e-01,
+      "iterations": 769981874,
+      "real_time": 9.1362204975755923e-01,
+      "cpu_time": 9.1359147501178706e-01,
       "time_unit": "ns"
     },
     {
@@ -76,9 +76,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 350614573,
-      "real_time": 1.9925517699460056e+00,
-      "cpu_time": 1.9924549770496851e+00,
+      "iterations": 1114408895,
+      "real_time": 6.2719557976973905e-01,
+      "cpu_time": 6.2717263038357207e-01,
       "time_unit": "ns"
     },
     {
@@ -90,11 +90,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 239308,
-      "real_time": 2.9343556044927227e+03,
-      "cpu_time": 2.9341859528306613e+03,
+      "iterations": 188235,
+      "real_time": 3.7119346667722334e+03,
+      "cpu_time": 3.7117561239939432e+03,
       "time_unit": "ns",
-      "items_per_second": 1.3959578792368343e+09
+      "items_per_second": 1.1035207764654002e+09
     },
     {
       "name": "BM_XoshiroSIMD_fill_u64",
@@ -105,11 +105,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 861713,
-      "real_time": 5.9916763934179312e+02,
-      "cpu_time": 5.9913601164192721e+02,
+      "iterations": 1001859,
+      "real_time": 6.9669451290050904e+02,
+      "cpu_time": 6.9667398805620292e+02,
       "time_unit": "ns",
-      "items_per_second": 6.8365111100148134e+09
+      "items_per_second": 5.8793640500749722e+09
     },
     {
       "name": "BM_XoshiroScalar_fill_double",
@@ -120,11 +120,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 179645,
-      "real_time": 3.8797692727338513e+03,
-      "cpu_time": 3.8787170864761038e+03,
+      "iterations": 151569,
+      "real_time": 4.6223295000957060e+03,
+      "cpu_time": 4.6222209950583556e+03,
       "time_unit": "ns",
-      "items_per_second": 1.0560192735586454e+09
+      "items_per_second": 8.8615408142082751e+08
     },
     {
       "name": "BM_XoshiroSIMD_fill_double",
@@ -135,11 +135,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 354082,
-      "real_time": 1.9553215780525884e+03,
-      "cpu_time": 1.9546870301229678e+03,
+      "iterations": 230331,
+      "real_time": 3.0406551614850309e+03,
+      "cpu_time": 3.0397941223717189e+03,
       "time_unit": "ns",
-      "items_per_second": 2.0954761232248640e+09
+      "items_per_second": 1.3474596749348948e+09
     },
     {
       "name": "BM_MT19937_64",
@@ -150,9 +150,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 633239727,
-      "real_time": 1.0273189793097388e+00,
-      "cpu_time": 1.0267223348101788e+00,
+      "iterations": 448079080,
+      "real_time": 1.5618572284165024e+00,
+      "cpu_time": 1.5613313591877571e+00,
       "time_unit": "ns"
     },
     {
@@ -164,9 +164,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 80349651,
-      "real_time": 8.8925358866803101e+00,
-      "cpu_time": 8.8883699569522694e+00,
+      "iterations": 62251475,
+      "real_time": 1.1242820993396956e+01,
+      "cpu_time": 1.1239231311386613e+01,
       "time_unit": "ns"
     },
     {
@@ -178,9 +178,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 381141031,
-      "real_time": 1.8274523164632277e+00,
-      "cpu_time": 1.8273687201103246e+00,
+      "iterations": 347358423,
+      "real_time": 2.0150848853892489e+00,
+      "cpu_time": 2.0145024408980547e+00,
       "time_unit": "ns"
     },
     {
@@ -192,11 +192,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 20955,
-      "real_time": 3.3089153853506323e+04,
-      "cpu_time": 3.3083817370555946e+04,
+      "iterations": 14282,
+      "real_time": 4.9055274401344461e+04,
+      "cpu_time": 4.9042847850441023e+04,
       "time_unit": "ns",
-      "items_per_second": 1.2380675283395116e+08
+      "items_per_second": 8.3518804056627929e+07
     },
     {
       "name": "BM_ChaCha20SIMD_fill_u64",
@@ -207,11 +207,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 89168,
-      "real_time": 7.9081658330318851e+03,
-      "cpu_time": 7.9077947021352902e+03,
+      "iterations": 74127,
+      "real_time": 9.4386298784541905e+03,
+      "cpu_time": 9.4366000512633818e+03,
       "time_unit": "ns",
-      "items_per_second": 5.1796994665200198e+08
+      "items_per_second": 4.3405463596516663e+08
     },
     {
       "name": "BM_ChaCha20Scalar_fill_double",
@@ -222,11 +222,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 20245,
-      "real_time": 3.4462345616192018e+04,
-      "cpu_time": 3.4461320177821646e+04,
+      "iterations": 13801,
+      "real_time": 5.0992106006812595e+04,
+      "cpu_time": 5.0990926019853643e+04,
       "time_unit": "ns",
-      "items_per_second": 1.1885789571799609e+08
+      "items_per_second": 8.0328017545811892e+07
     },
     {
       "name": "BM_ChaCha20SIMD_fill_double",
@@ -237,11 +237,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 69926,
-      "real_time": 9.9996893001169974e+03,
-      "cpu_time": 9.9990755798987357e+03,
+      "iterations": 64467,
+      "real_time": 1.0861263716318088e+04,
+      "cpu_time": 1.0859175795368168e+04,
       "time_unit": "ns",
-      "items_per_second": 4.0963786774791849e+08
+      "items_per_second": 3.7719253073949617e+08
     },
     {
       "name": "BM_Philox4x32Scalar_u64",
@@ -252,9 +252,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 154888725,
-      "real_time": 4.5187519427238128e+00,
-      "cpu_time": 4.5185581261644456e+00,
+      "iterations": 128972077,
+      "real_time": 5.3617573515540053e+00,
+      "cpu_time": 5.3606713878074554e+00,
       "time_unit": "ns"
     },
     {
@@ -266,9 +266,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 268681792,
-      "real_time": 2.4588363955825554e+00,
-      "cpu_time": 2.4586806388428437e+00,
+      "iterations": 521236912,
+      "real_time": 1.3350412892481394e+00,
+      "cpu_time": 1.3347616505716686e+00,
       "time_unit": "ns"
     },
     {
@@ -280,9 +280,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 302767437,
-      "real_time": 2.2714123249648326e+00,
-      "cpu_time": 2.2713564074593684e+00,
+      "iterations": 344766975,
+      "real_time": 2.0338288317781736e+00,
+      "cpu_time": 2.0337017343380985e+00,
       "time_unit": "ns"
     },
     {
@@ -294,9 +294,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 244605718,
-      "real_time": 2.8604490635829256e+00,
-      "cpu_time": 2.8601887385151041e+00,
+      "iterations": 354197470,
+      "real_time": 1.9744557830972653e+00,
+      "cpu_time": 1.9744173497343209e+00,
       "time_unit": "ns"
     },
     {
@@ -308,11 +308,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 37682,
-      "real_time": 1.8205884692959513e+04,
-      "cpu_time": 1.8205436070272328e+04,
+      "iterations": 31636,
+      "real_time": 2.2157421323808238e+04,
+      "cpu_time": 2.2156993867745532e+04,
       "time_unit": "ns",
-      "items_per_second": 2.2498774455001172e+08
+      "items_per_second": 1.8486262281105950e+08
     },
     {
       "name": "BM_Philox4x32SIMD_fill_u64",
@@ -323,11 +323,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 393953,
-      "real_time": 1.7656508390595100e+03,
-      "cpu_time": 1.7655088043497572e+03,
+      "iterations": 186960,
+      "real_time": 3.7297600342318970e+03,
+      "cpu_time": 3.7296209777492554e+03,
       "time_unit": "ns",
-      "items_per_second": 2.3200110868371286e+09
+      "items_per_second": 1.0982349210379672e+09
     },
     {
       "name": "BM_Philox4x64Scalar_fill_u64",
@@ -338,11 +338,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 73627,
-      "real_time": 9.5432254743551148e+03,
-      "cpu_time": 9.5429825064174438e+03,
+      "iterations": 81280,
+      "real_time": 8.6002027928165626e+03,
+      "cpu_time": 8.5997626968504192e+03,
       "time_unit": "ns",
-      "items_per_second": 4.2921591831961662e+08
+      "items_per_second": 4.7629221228396469e+08
     },
     {
       "name": "BM_Philox4x64SIMD_fill_u64",
@@ -353,11 +353,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 167912,
-      "real_time": 4.1760569584084496e+03,
-      "cpu_time": 4.1757339320596393e+03,
+      "iterations": 112722,
+      "real_time": 6.2075766753604121e+03,
+      "cpu_time": 6.2071991181845651e+03,
       "time_unit": "ns",
-      "items_per_second": 9.8090540887974846e+08
+      "items_per_second": 6.5987894411190844e+08
     },
     {
       "name": "BM_Philox4x32Scalar_fill_double",
@@ -368,11 +368,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 28653,
-      "real_time": 2.4419572749805360e+04,
-      "cpu_time": 2.4419005793459590e+04,
+      "iterations": 29075,
+      "real_time": 2.4093757179706277e+04,
+      "cpu_time": 2.4092840687876203e+04,
       "time_unit": "ns",
-      "items_per_second": 1.6773819682278287e+08
+      "items_per_second": 1.7000901027254766e+08
     },
     {
       "name": "BM_Philox4x32SIMD_fill_double",
@@ -383,11 +383,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 219421,
-      "real_time": 3.3162625819784298e+03,
-      "cpu_time": 3.3161001134804806e+03,
+      "iterations": 121292,
+      "real_time": 5.7571835570354478e+03,
+      "cpu_time": 5.7569190713319913e+03,
       "time_unit": "ns",
-      "items_per_second": 1.2351858688913224e+09
+      "items_per_second": 7.1149167623304796e+08
     },
     {
       "name": "BM_XoshiroScalar_double",
@@ -398,9 +398,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 924145418,
-      "real_time": 7.3050127160845713e-01,
-      "cpu_time": 7.3049274264756370e-01,
+      "iterations": 617451327,
+      "real_time": 1.1364963136601052e+00,
+      "cpu_time": 1.1364549338801582e+00,
       "time_unit": "ns"
     },
     {
@@ -412,9 +412,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 351863969,
-      "real_time": 1.9942217726764973e+00,
-      "cpu_time": 1.9940507435133239e+00,
+      "iterations": 1028637216,
+      "real_time": 6.8945447915820957e-01,
+      "cpu_time": 6.8933507943387606e-01,
       "time_unit": "ns"
     },
     {
@@ -426,9 +426,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 175527217,
-      "real_time": 3.9799893938946300e+00,
-      "cpu_time": 3.9798042830018696e+00,
+      "iterations": 467794901,
+      "real_time": 1.5024850345688594e+00,
+      "cpu_time": 1.5024305940436062e+00,
       "time_unit": "ns"
     },
     {
@@ -440,9 +440,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 138352168,
-      "real_time": 5.2049981103309104e+00,
-      "cpu_time": 5.2046489795519513e+00,
+      "iterations": 477525840,
+      "real_time": 1.4645018288431486e+00,
+      "cpu_time": 1.4644580657666617e+00,
       "time_unit": "ns"
     },
     {
@@ -454,9 +454,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 117550932,
-      "real_time": 5.8875084546315311e+00,
-      "cpu_time": 5.8871538934289216e+00,
+      "iterations": 330291322,
+      "real_time": 2.1103334922013199e+00,
+      "cpu_time": 2.1101659158940818e+00,
       "time_unit": "ns"
     },
     {
@@ -468,9 +468,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 313984115,
-      "real_time": 2.4311873643662816e+00,
-      "cpu_time": 2.4310932449560338e+00,
+      "iterations": 766709147,
+      "real_time": 9.1427303005679528e-01,
+      "cpu_time": 9.1422939812664095e-01,
       "time_unit": "ns"
     },
     {
@@ -482,9 +482,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 303055643,
-      "real_time": 2.3117597978544926e+00,
-      "cpu_time": 2.3116412981625207e+00,
+      "iterations": 733138475,
+      "real_time": 9.5266090215761656e-01,
+      "cpu_time": 9.5253778217000706e-01,
       "time_unit": "ns"
     },
     {
@@ -496,11 +496,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 646362,
-      "real_time": 1.0792187783312443e+03,
-      "cpu_time": 1.0791958221553875e+03,
+      "iterations": 540249,
+      "real_time": 1.2989152872099683e+03,
+      "cpu_time": 1.2988852103381953e+03,
       "time_unit": "ns",
-      "items_per_second": 3.7954186959502883e+09
+      "items_per_second": 3.1534734304454126e+09
     },
     {
       "name": "BM_XoshiroNative_fill_double",
@@ -511,11 +511,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 277937,
-      "real_time": 2.5630528285190398e+03,
-      "cpu_time": 2.5628850027164399e+03,
+      "iterations": 205939,
+      "real_time": 3.3974877609394907e+03,
+      "cpu_time": 3.3974404799479526e+03,
       "time_unit": "ns",
-      "items_per_second": 1.5981989030559657e+09
+      "items_per_second": 1.2056134681902504e+09
     },
     {
       "name": "BM_ChaCha20Native_u64",
@@ -526,9 +526,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 212104381,
-      "real_time": 3.2762898424056970e+00,
-      "cpu_time": 3.2762058554556783e+00,
+      "iterations": 224926220,
+      "real_time": 3.1018039337520551e+00,
+      "cpu_time": 3.1017327904234673e+00,
       "time_unit": "ns"
     },
     {
@@ -540,9 +540,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 230848068,
-      "real_time": 3.0295845794135423e+00,
-      "cpu_time": 3.0294349052122036e+00,
+      "iterations": 370202776,
+      "real_time": 1.8939524024531733e+00,
+      "cpu_time": 1.8939031051458186e+00,
       "time_unit": "ns"
     },
     {
@@ -554,9 +554,9 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 170366690,
-      "real_time": 4.0958686114042067e+00,
-      "cpu_time": 4.0957200964578053e+00,
+      "iterations": 241678209,
+      "real_time": 2.8932493951076235e+00,
+      "cpu_time": 2.8929456109963194e+00,
       "time_unit": "ns"
     },
     {
@@ -568,11 +568,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 139654,
-      "real_time": 5.0017982012676493e+03,
-      "cpu_time": 5.0015013175419299e+03,
+      "iterations": 104365,
+      "real_time": 6.7203776361809405e+03,
+      "cpu_time": 6.7201249748478758e+03,
       "time_unit": "ns",
-      "items_per_second": 8.1895409796933663e+08
+      "items_per_second": 6.0951247414750969e+08
     },
     {
       "name": "BM_Philox4x64Native_fill_u64",
@@ -583,11 +583,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 77616,
-      "real_time": 9.0478778602350376e+03,
-      "cpu_time": 9.0476605725623122e+03,
+      "iterations": 67970,
+      "real_time": 1.0258848035897696e+04,
+      "cpu_time": 1.0258178887744556e+04,
       "time_unit": "ns",
-      "items_per_second": 4.5271371169928914e+08
+      "items_per_second": 3.9929114561391503e+08
     },
     {
       "name": "BM_ChaCha20Native_fill_u64",
@@ -598,11 +598,11 @@
       "repetitions": 1,
       "repetition_index": 0,
       "threads": 1,
-      "iterations": 48696,
-      "real_time": 1.4407653893546825e+04,
-      "cpu_time": 1.4406761725809039e+04,
+      "iterations": 51271,
+      "real_time": 1.3661686138361962e+04,
+      "cpu_time": 1.3661106551461809e+04,
       "time_unit": "ns",
-      "items_per_second": 2.8431094217808902e+08
+      "items_per_second": 2.9982929893491727e+08
     }
   ]
 }
