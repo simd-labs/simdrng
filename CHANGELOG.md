@@ -66,7 +66,10 @@ Pre-1.0, the public API may change between minor versions.
   Python `state["s"]`) is 32 words on every ISA.
 - poet is now integrated via `add_subdirectory` (its `add_subdirectory` bug is
   fixed upstream) and pinned to release `v0.0.3`; xsimd is pinned to
-  `xtensor-stack/xsimd` master 59d7384d (de-forked).
+  `xtensor-stack/xsimd` master 45f13a7c (de-forked). That commit shortens the
+  64-bit `mul_hilo` by 3 vector operations, so the Philox4x64 and Philox2x64
+  SIMD refills run fewer instructions (AVX-512, GCC 14: 2316 to 2030 and 2061
+  to 1721).
 - The Python extension builds with nanobind 3.1.0 (was 2.13.0). The tests use
   Catch2 3.16.1 and Google Benchmark 1.10.0; CPM.cmake is 0.43.2.
 - `XoshiroScalar::getState()`, `Philox::getKey()`, `Philox::getCounterForSerde()`
@@ -79,7 +82,7 @@ Pre-1.0, the public API may change between minor versions.
 - Philox4x64 SIMD output was wrong with GCC 11 at `-O3` on AVX2, where the output
   block goes through a 4x4 transpose (`testPhiloxSIMD` failed). xsimd transposes
   integer batches through `batch<double>*` and `batch<float>*` casts, which break
-  strict aliasing. The build now fetches xsimd master 59d7384d, which transposes
+  strict aliasing. The build now fetches xsimd master 45f13a7c, which transposes
   without pointer casts.
 - Builds with GCC 10. When the compiler has no `__builtin_bit_cast` (GCC 10),
   `simdrng_bit_cast` repacks arrays of unsigned words byte by byte,

@@ -14,7 +14,7 @@ Requirements
 The scalar headers (``xoshiro_scalar.hpp``, ``splitmix.hpp``, ``mwc64x32.hpp``,
 ``philox.hpp``, ``chacha.hpp``) need only the standard library. The SIMD types
 use `xsimd <https://github.com/xtensor-stack/xsimd>`_, pinned to master
-``59d7384d`` because no release has its transpose fix yet, and
+``45f13a7c`` because no release has its transpose fix yet, and
 `poet <https://github.com/DiamonDinoia/poet>`_ ``v0.0.3``. CMake fetches both at
 configure time.
 

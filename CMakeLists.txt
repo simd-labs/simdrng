@@ -116,7 +116,7 @@ include(cmake/dev_helpers.cmake)
 # Pinned for reproducibility: xsimd by SHA (no release has the transpose fix
 # yet), poet by release tag.
 # ---------------------------------------------------------------------------
-set(XSIMD_DOWNLOAD_VERSION 59d7384deab9c64341c4a3442e07f8574b71984e) # xtensor-stack/xsimd master (transpose without pointer casts)
+set(XSIMD_DOWNLOAD_VERSION 45f13a7c55824b95acbb7f209cb52989abd2417a) # xtensor-stack/xsimd master (transpose without pointer casts)
 set(POET_DOWNLOAD_VERSION v0.0.3)
 
 # SYSTEM YES marks the fetched headers as system includes (-isystem) so their
