@@ -17,8 +17,9 @@ Project links
 Choosing a generator
 --------------------
 
-- xoshiro256++ is the default: fast, passes all known statistical tests, not
-  cryptographically secure. See :doc:`guides/xoshiro`.
+- xoshiro256++ is the default. Vigna recommends it as the all-purpose 64-bit
+  generator: fast, passes all known statistical tests, not cryptographically
+  secure. See :doc:`guides/xoshiro`.
 - Philox gives counter-based streams: stream ``i`` starts at a known counter,
   with no coordination between work items. See :doc:`guides/philox`.
 - ChaCha 8 / 12 / 20 is a cipher core. See :doc:`guides/chacha`.
@@ -39,8 +40,8 @@ Quick start
    double u = rng.uniform();          // double in [0, 1)
 
 All generators meet ``UniformRandomBitGenerator``, so ``<random>``
-distributions accept them. ``uniform()`` is a faster way to get a ``double`` in
-``[0, 1)``.
+distributions accept them. Xoshiro, ChaCha and Philox also have ``uniform()``,
+a faster way to get a ``double`` in ``[0, 1)``.
 
 Start with :doc:`install` and the :doc:`examples`. The
 `GPU streams <https://github.com/DiamonDinoia/simdrng/blob/main/readme.md#gpu-streams>`_

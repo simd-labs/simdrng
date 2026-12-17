@@ -46,8 +46,8 @@ generators. simdrng adds the two counter-based families to this view:
 - Philox (Salmon et al.) gives counter-based streams: each work item gets a
   disjoint stream from its index, with no coordination. It fits GPU kernels and
   parallel Monte Carlo.
-- ChaCha (Bernstein) has the statistical quality of a cipher. The round count
-  (8 / 12 / 20) sets the security margin against the speed.
+- ChaCha (Bernstein) is a stream cipher. The round count (8 / 12 / 20) sets the
+  security margin against the speed.
 
 .. _gen-properties:
 
@@ -63,8 +63,9 @@ Generator properties
      - Notes
    * - xoshiro256++
      - 2\ :sup:`256` − 1
-     - ``jump()`` and ``long_jump()`` advance 2\ :sup:`128` and
-       2\ :sup:`192` steps, for non-overlapping parallel streams.
+     - ``jump()``, ``mid_jump()`` and ``long_jump()`` advance 2\ :sup:`128`,
+       2\ :sup:`160` and 2\ :sup:`192` steps, for non-overlapping parallel
+       streams.
    * - SplitMix64
      - 2\ :sup:`64`
      - Seeding only. Vigna: *"We suggest to use SplitMix64 to initialize

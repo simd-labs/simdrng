@@ -29,8 +29,9 @@ Build and test
    cmake --build build/release
    ctest --preset test
 
-``CMakePresets.json`` also has ``debug``, ``ci``, ``bench``, ``sanitizers``,
-``tsan``, ``valgrind``, ``static-analysis`` and ``coverage``.
+Other presets in ``CMakePresets.json``: ``debug``, ``python``, ``docs``, ``ci``,
+``bench``, ``sanitizers``, ``tsan``, ``valgrind``, ``static-analysis``,
+``coverage``, ``c-api`` and ``bindings-*``.
 
 Install and ``find_package``
 ----------------------------

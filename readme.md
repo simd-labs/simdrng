@@ -14,18 +14,21 @@ bindings that return `numpy.random.Generator` objects.
   runtime-dispatched SIMD (`*SIMD`) and compile-time SIMD (`*Native`, for
   `-march=native` builds). SplitMix64 and MWC64X32 are scalar only.
 - All generators meet `UniformRandomBitGenerator`, so `<random>` distributions
-  accept them. `uniform()` returns a `double` in `[0, 1)`.
+  accept them. Xoshiro, ChaCha and Philox also have `uniform()`, which returns a
+  `double` in `[0, 1)`.
 - Non-overlapping streams: the Xoshiro constructors take a thread and a cluster
-  index, and each scalar generator has a `stream(seed, i)` factory. The scalar
-  generators also run in CUDA device code.
+  index, and each scalar generator has a `stream(seed, i)` factory (ChaCha takes
+  a key in place of the seed). The scalar generators also run in CUDA device
+  code.
 - The scalar headers need only the standard library. The SIMD types need
   [xsimd](https://github.com/xtensor-stack/xsimd) and
   [poet](https://github.com/DiamonDinoia/poet); CMake fetches both.
 
 The `*SIMD` types select the widest SIMD tier of the CPU at run time (for
 example SSE2, AVX2 or AVX-512 on x86-64), so one binary runs on all CPUs of an
-architecture. They need a library built with `SIMDRNG_DISPATCH=ON`, the default
-for a top-level build. The `*Native` types use the ISA of the build flags.
+architecture. They need a library built with `SIMDRNG_DISPATCH=ON`. A top-level
+build has it, because `SIMDRNG_BUILD_C_API` turns it on. The `*Native` types use
+the ISA of the build flags.
 `simdrng::Xoshiro` is `XoshiroSIMD` with dispatch, else `XoshiroNative`.
 
 ## Quick start
@@ -80,7 +83,9 @@ branch has Compiler Explorer links.
 ## Parallel streams
 
 The optional `thread_id` and `cluster_id` arguments of the Xoshiro types select
-non-overlapping streams with `jump()` and `long_jump()`:
+non-overlapping streams. Each cluster step is a `long_jump()` (2^192 steps). Each
+thread step is a `jump()` (2^128 steps) in `XoshiroScalar` and a `mid_jump()`
+(2^160 steps) in the SIMD types, because their 8 lanes start 2^128 steps apart:
 
 ```cpp
 #include <simdrng/xoshiro.hpp>
@@ -104,8 +109,8 @@ which uses `__builtin_bit_cast` in nvcc.
 
 ### Per-thread streams
 
-Each scalar class has a `constexpr` factory `stream(seed, i)`. Stream `i` does
-not overlap other streams. XoshiroScalar and MWC64X32 make the state in
+Each scalar class has a `constexpr` factory `stream(seed, i)`; ChaCha takes a
+key in place of the seed. Stream `i` does not overlap other streams. XoshiroScalar and MWC64X32 make the state in
 O(log i) steps; the other three use O(1).
 
 | Generator       | Start of stream i               | Values in one stream | Max streams |
@@ -114,6 +119,8 @@ O(log i) steps; the other three use O(1).
 | `XoshiroScalar` | i × 2^128 outputs               | 2^128                | 2^128       |
 | `MWC64X32`      | i × 2^32 outputs                | 2^32                 | 2^31        |
 | `Philox4x32`    | i in the top 64 counter bits    | 2^64 blocks = 2^65   | 2^64        |
+| `Philox2x64`    | i in the top counter word       | 2^64 blocks = 2^65   | 2^64        |
+| `Philox4x64`    | i in the top counter word       | 2^192 blocks = 2^194 | 2^64        |
 | `ChaCha`        | i as the nonce                  | 2^64 blocks = 2^67   | 2^64        |
 
 `Philox2x32` puts `i` in the top 32 counter bits. Its streams have 2^32 blocks
@@ -133,7 +140,7 @@ __global__ void fill(std::uint64_t seed, std::uint64_t *out) {
 ### Multi-node streams
 
 The `(seed, thread_id, cluster_id)` constructor of `XoshiroScalar` does
-`cluster_id` long jumps, then `thread_id` jumps:
+`thread_id` jumps and `cluster_id` long jumps:
 
 ```cpp
 simdrng::XoshiroScalar rng(42, omp_get_thread_num(), mpi_rank);
@@ -146,8 +153,9 @@ at most 2^16 threads of 2^32 values.
 
 ### Limits
 
-For period P, n streams of length L that start at random points overlap with a
-probability of at most n^2 × L / P (<https://prng.di.unimi.it/#period>).
+Take n streams of length L that start at random points of a period P. They
+overlap with a probability of at most n^2 × L / P
+(<https://prng.di.unimi.it/#period>).
 MWC64X32 has a 64-bit state and a period of about 2^63; Vigna calls such a state
 too small for parallel use. It is for hardware with few registers, such as GPUs.
 For bulk CPU fill, use XoshiroSIMD.

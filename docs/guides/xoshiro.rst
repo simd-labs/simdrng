@@ -56,8 +56,10 @@ non-overlapping streams:
 
    simdrng::Xoshiro rng(seed, thread_id, cluster_id);
 
-``jump()`` advances 2\ :sup:`128` steps for each thread and ``long_jump()``
-2\ :sup:`192` steps for each cluster (see :ref:`gen-properties`).
+Each cluster step is a ``long_jump()`` (2\ :sup:`192` steps). Each thread step
+is a ``jump()`` (2\ :sup:`128` steps) in ``XoshiroScalar`` and a ``mid_jump()``
+(2\ :sup:`160` steps) in the SIMD types, because their 8 lanes start
+2\ :sup:`128` steps apart. See :ref:`gen-properties`.
 
 ``jump(n)`` advances the state by exactly ``n`` steps, for any ``n`` in
 ``[0, 2^64)``. It computes ``x^n mod P(x)`` by square-and-multiply in

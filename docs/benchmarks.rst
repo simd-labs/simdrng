@@ -23,7 +23,9 @@ Performance
 -----------
 
 The charts measure single-value latency and bulk throughput. The two give
-different results, so read them together.
+different results, so read them together. The numbers below are from the CI run
+on commit ``41d5dcc`` (2026-12-16, GCC 15, AMD EPYC 9V45 with 4 vCPUs). This is
+one run on a shared runner, so the numbers are approximate.
 
 Generating ``u64``
 ~~~~~~~~~~~~~~~~~~
@@ -33,26 +35,27 @@ Generating ``u64``
 fills a buffer. Doubles and distributions use this output, so look at this
 number first.
 
-The SIMD engines fill an internal cache and ``operator()`` returns one value
+The SIMD engines fill an internal cache, and ``operator()`` returns one value
 from it. The Xoshiro and Philox caches hold 256 values. The ChaCha cache holds
-32 to 256 values, by SIMD width. The latency in the charts includes the
-amortised refill, well under 0.5 ns per call.
+32 to 256 values, by SIMD width. The single-value latency includes the refill,
+amortised over the cache.
 
-The buffered read itself sets the per-call cost: load the cursor, load
-``buffer[cursor]``, store the cursor. This costs a few nanoseconds. For Xoshiro,
-it costs more than the computation of the next value in registers, so scalar
-Xoshiro (~1 ns) is faster than SIMD and Native (~3 ns) for single values. Native
-has the same ~3 ns as the dispatched type, so the cost is the buffered read and
-not the dispatch. For engines with more computation per value, the SIMD types
-are faster also for single values: ChaCha20 ~3.5x and Philox4x32 ~1.8x of the
-scalar type.
+Each buffered read loads the cursor, loads ``buffer[cursor]`` and stores the
+cursor. For Xoshiro, this costs more than the computation of the next value in
+registers. Scalar Xoshiro takes 0.58 ns for each value, ``XoshiroSIMD`` 2.0 ns
+and ``XoshiroNative`` 2.2 ns. The native and the dispatched type cost the same,
+so the cost is the buffered read and not the dispatch. ChaCha20 does more
+computation for each value: its SIMD type takes 1.8 ns and its scalar type
+8.8 ns. For Philox4x32, the SIMD type takes 2.3 ns and the scalar type 4.4 ns.
+For Philox4x64, the SIMD type is slower: 2.9 ns, against 2.3 ns for the scalar
+type.
 
 Bulk ``generate()`` writes directly to the buffer of the caller, with no cursor
-for each value. Xoshiro gets ~2.3x of its scalar loop (below 0.5 ns per value).
-Use the bulk calls when the code needs many values at once, for example to fill
-a tensor. Use single-value calls when the code uses one value at a time (for
-example rejection sampling), and use the scalar engine there for the fast
-generators.
+for each value. ``XoshiroSIMD`` fills 6.7e9 values per second (0.15 ns for each
+value), 4.8 times the scalar loop. Use the bulk calls when the code needs many
+values at once, for example to fill a tensor. Use single-value calls when the
+code uses one value at a time, for example in rejection sampling. For Xoshiro
+and Philox4x64, the scalar type is faster there.
 
 Generating doubles: ``uniform()`` and ``std::uniform_real_distribution``
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -62,24 +65,21 @@ Generating doubles: ``uniform()`` and ``std::uniform_real_distribution``
 * ``std::uniform_real_distribution<double>`` is portable but does more work for
   each value (range handling, possibly more than one generator call).
 
-Scalar Xoshiro gives a double in ~1.6 ns with ``uniform()`` and in ~5.2 ns with
-``std::uniform_real_distribution``, about 3x. Both give a uniform ``[0, 1)``.
-Use the standard distribution only for its exact semantics or for a range other
-than ``[0, 1)``. For buffers, ``fill_uniform(buf, n)`` applies the same
-conversion to a bulk ``generate()``.
+Scalar Xoshiro gives a double in 0.75 ns with ``uniform()`` and in 4.2 ns with
+``std::uniform_real_distribution``. Both give a uniform ``[0, 1)``. Use the
+standard distribution only for its exact semantics or for a range other than
+``[0, 1)``. For buffers, ``fill_uniform(buf, n)`` applies the same conversion to
+a bulk ``generate()``.
 
-The SIMD engines have no 32-bit integer or ``float`` output. Such output would
-give about twice the values per second and half the buffer size, because the
-cost follows the bytes generated.
+The SIMD engines have no 32-bit integer or ``float`` output.
 
 Memory
 ~~~~~~
 
-Each instance has its own state and no heap memory: the core state (the Xoshiro
-lanes, or the Philox counter and key, tens of bytes to about 100 bytes) and the
-output cache (2 KiB for 256 ``u64`` values). The state and the cache are aligned
-to the SIMD register width. There is no shared or global state, so use one
-instance for each thread.
+Each instance holds its state and its output cache (at most 256 ``u64``
+values, 2 KiB), and uses no heap memory. The state and the cache are aligned to
+the SIMD register width. There is no shared or global state, so use one instance
+for each thread.
 
 Running benchmarks locally
 --------------------------

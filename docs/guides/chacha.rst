@@ -6,8 +6,8 @@ as a counter-based generator. Each 64-byte block is a function of a 256-bit key,
 a 64-bit block counter and a 64-bit nonce, after ``R`` rounds. simdrng has
 ChaCha8, ChaCha12 and ChaCha20.
 
-ChaCha has the statistical quality of a cipher. ChaCha12 and ChaCha20 are the
-cryptographic round counts; ChaCha8 is faster with less margin. The same
+ChaCha20 is the round count of the IETF standard (RFC 8439). ChaCha12 and
+ChaCha8 are faster, with a smaller security margin. The same
 ``(key, counter, nonce)`` gives the same stream. For fast non-cryptographic
 output, :doc:`xoshiro` is faster.
 
